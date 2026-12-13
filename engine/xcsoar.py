@@ -78,6 +78,10 @@ def practice_location():
     connection = http.client.HTTPConnection("127.0.0.1", 8086, timeout=.45)
     try:
         names = dict(acf=REFS["acf"], **LIFT_REFS)
+        names["field"] = "soaringlab/lift/field"
+        for i in range(2, 8):
+            for axis in ("latitude", "longitude"):
+                names[axis+str(i)] = f"soaringlab/lift/cell{i}/{axis}"
         records = read_sim(connection, "?" + urlencode([("filter[name]", name) for name in names.values()]))
         ids = {r["name"]: r["id"] for r in records}
 
@@ -92,6 +96,14 @@ def practice_location():
         lat, lon = read("latitude"), read("longitude")
         if (math.isfinite(lat) and math.isfinite(lon) and abs(lat) <= 90 and abs(lon) <= 180
                 and visible()):
+            if names["field"] in ids and read("field") == 1:
+                cells = [(lat, lon)]
+                for i in range(2, 8):
+                    a, b = read("latitude"+str(i)), read("longitude"+str(i))
+                    if not (abs(a) <= 90 and abs(b) <= 180):
+                        return None
+                    cells.append((a, b))
+                return cells if visible() and read("field") == 1 else None
             return lat, lon
     except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException):
         return None
@@ -155,7 +167,14 @@ def launch_waypoints(data, old, settings, directory, location):
                         if archive.getinfo(name).file_size > 16 * 1024 * 1024:
                             return
                         add(name, archive.read(name))
-    add("thermal.cup", thermal_cup(*location))
+    if isinstance(location, list):
+        rows = []
+        for number, point in enumerate(location, 1):
+            header, row = thermal_cup(*point).decode("ascii").splitlines()
+            rows.append(row.replace("SIM Thermal", f"SIM Thermal {number}").replace("SL-LIFT", f"SL-L{number}"))
+        add("thermal.cup", ("\r\n".join([header, *rows]) + "\r\n").encode("ascii"))
+    else:
+        add("thermal.cup", thermal_cup(*location))
     listing = "|".join(files)
     # The pinned Windows loader reads this setting into a MAX_PATH buffer.
     if len(listing.encode("utf-8")) < 260:

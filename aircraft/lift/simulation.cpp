@@ -79,7 +79,7 @@ int main(){
     auto step=[] {tick(0,0,0,nullptr);};
     char a[256],b[256],c[256];
     assert(XPluginStart(a,b,c) && XPluginEnable() && installed && objects==4);
-    assert(registered.size()==5);
+    assert(registered.size()==18);
     assert(registered.at("soaringlab/lift/placed")==placedRef);
     assert(registered.at("soaringlab/lift/latitude")==latRef);
     assert(registered.at("soaringlab/lift/longitude")==lonRef);
@@ -135,6 +135,20 @@ int main(){
     writeSwitch(showRef,1);step();unavailable();
     assert(!instances && !visible);
     mappedLat=20;
+    writeSwitch(fieldRef,1);
+    writeSwitch(showRef,1);step();
+    assert(instances==7 && field && !active);
+    assert(readDegrees(columns[0].latRef)==mappedLat);
+    writeSwitch(activeRef,1);
+    const auto start=previous;
+    const auto end=columns[0].location;
+    for(int i=1;i<=20;i++){
+        set(data.px,float(start.x+(end.x-start.x)*i/20));
+        set(data.pz,float(start.z+(end.z-start.z)*i/20));
+        set(data.force,0);step();
+    }
+    assert(active && std::abs(XPLMGetDataf(data.force)+400*9.80665*2/30)<.001);
+    writeSwitch(showRef,0);step();assert(!field && !instances && !active);
     writeSwitch(showRef,1);step();
     XPluginDisable();
     unavailable();

@@ -26,9 +26,13 @@ export interface Setup {
   weather:'vfr_few_clouds'|'vfr_scattered'
 }
 export interface API {
+  field():Promise<void>
+  mirror(on:boolean):Promise<string>
+  region(site:Setup['site'],download?:boolean):Promise<import('./task').Region|null>
+  task(points:import('./task').Turn[]):Promise<string>
   versions(action:string,source?:string):Promise<{app:string;repo:string;xc:string;windows:boolean;custom:boolean;latest?:string;newer?:boolean}>
   controls(action:string):Promise<void>
-  status():Promise<{name:string;paused:boolean;ias:number;alt:number;te:number;visible:number|null;active:number|null;mast:number|null;dcu:number;soc:number;kw:number;lat:number;lon:number;track:number;cell:{lat:number;lon:number}|null}>
+  status():Promise<{name:string;paused:boolean;ias:number;alt:number;te:number;visible:number|null;active:number|null;mast:number|null;dcu:number;soc:number;kw:number;lat:number;lon:number;track:number;cell:{lat:number;lon:number}|null;cells:import('./task').Geo[];field:boolean|null}>
   launch(settings:Setup):Promise<boolean>
   assist(mode:number):Promise<void>
   custom():Promise<string>

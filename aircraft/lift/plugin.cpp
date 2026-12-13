@@ -83,6 +83,19 @@ std::array<Sample,6> pending;
 size_t nextSample=0;
 size_t cursor=0;
 Marker rings;
+// Six outlying columns in a circuit relative to the entry track. All geometry
+// and energy contributions use the same positions, published in world degrees.
+struct Column {
+    int forward, right;
+    Point location{};
+    Marker symbol{};
+    double lat=0, lon=0;
+    Ref latRef=nullptr, lonRef=nullptr;
+};
+std::array<Column,6> columns{{{3200,950},{6200,150},{7400,-2850},
+                             {4950,-5200},{1850,-4100},{-850,-2150}}};
+bool field=false;
+Ref fieldRef=nullptr;
 Point center{}, previous{};
 float lastSample=0,lastTime=0;
 std::string directory;
@@ -111,6 +124,8 @@ bool ownAircraft() {
 }
 
 void clear() {
+    field=false;
+    for(auto& c:columns)c.symbol.clear();
     active=false;
     visible=false;
     placed=false;
@@ -163,12 +178,14 @@ bool load() {
 int readSwitch(void* context) { return *static_cast<bool*>(context); }
 void writeSwitch(void* context,int value) {
     if (!enabled) return;
-    if (context==&visible) {
+    if (context==&field) {
+        if (!visible) field=value==1;
+    } else if (context==&visible) {
         visible=value==1;
         if (!visible) {
             // Remove the point from the map immediately. Scene objects are
             // released by the main flight callback, never from a dataref setter.
-            active=placed=false;
+            field=active=placed=false;
             latitude=longitude=0;
         }
     } else {
@@ -189,6 +206,13 @@ Ref registerDegrees(const char* name,double& degrees) {
         nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,&degrees,nullptr);
 }
 void unregisterRefs() {
+    for(auto& c:columns) {
+        if(c.latRef)XPLMUnregisterDataAccessor(c.latRef);
+        if(c.lonRef)XPLMUnregisterDataAccessor(c.lonRef);
+        c.latRef=c.lonRef=nullptr;
+    }
+    if(fieldRef)XPLMUnregisterDataAccessor(fieldRef);
+    fieldRef=nullptr;
     for (auto ref : {showRef,activeRef,placedRef,latRef,lonRef})
         if (ref) XPLMUnregisterDataAccessor(ref);
     showRef=activeRef=placedRef=latRef=lonRef=nullptr;
@@ -202,7 +226,9 @@ float tick(float,float,int,void*) {
     if (rings.obj && !placed) {
         // A rapid off/on sequence can occur between successive flight loops.
         const auto requested=active;
+        const auto multi=field;
         clear();
+        field=multi;
         visible=true;
         active=requested;
     }
@@ -233,6 +259,17 @@ float tick(float,float,int,void*) {
         if (!(std::abs(latitude)<=90 && std::abs(longitude)<=180)) {
             clear();
             return -1;
+        }
+        if(field) {
+            const auto dx=(center.x-pos.x)/800, dz=(center.z-pos.z)/800;
+            for(auto& c:columns) {
+                c.location={center.x+c.forward*dx-c.right*dz,center.y,center.z+c.forward*dz+c.right*dx};
+                XPLMLocalToWorld(c.location.x,c.location.y,c.location.z,&c.lat,&c.lon,&altitude);
+                if(!(std::abs(c.lat)<=90 && std::abs(c.lon)<=180) || !c.symbol.place(3,c.location)) {
+                    clear();
+                    return -1;
+                }
+            }
         }
         placed=true;
         lastSample=now;
@@ -265,6 +302,8 @@ float tick(float,float,int,void*) {
             return -1;
         }
         auto amount=forwardNewtons(pos,center,XPLMGetDataf(data.kg),tas);
+        if(field)for(const auto& c:columns)
+            amount=std::max(amount,forwardNewtons(pos,c.location,XPLMGetDataf(data.kg),tas));
         if (amount>0) {
             // X-Plane resets plugin contributions each frame. Preserve other publishers.
             float prior=XPLMGetDataf(data.force);
@@ -293,7 +332,15 @@ PLUGIN_API int XPluginStart(char* name,char* signature,char* desc) {
         nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,&placed,nullptr);
     latRef=registerDegrees("soaringlab/lift/latitude",latitude);
     lonRef=registerDegrees("soaringlab/lift/longitude",longitude);
-    if (!showRef || !activeRef || !placedRef || !latRef || !lonRef) {
+    fieldRef=registerSwitch("soaringlab/lift/field",field);
+    int number=1;
+    for(auto& c:columns) {
+        const auto base="soaringlab/lift/cell"+std::to_string(++number);
+        c.latRef=registerDegrees((base+"/latitude").c_str(),c.lat);
+        c.lonRef=registerDegrees((base+"/longitude").c_str(),c.lon);
+        if(!c.latRef || !c.lonRef) {unregisterRefs();return 0;}
+    }
+    if (!showRef || !activeRef || !placedRef || !latRef || !lonRef || !fieldRef) {
         unregisterRefs();
         return 0;
     }

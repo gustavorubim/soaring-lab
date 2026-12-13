@@ -11,6 +11,7 @@ if (!['win32', 'darwin', 'linux'].includes(platform)) throw Error('Unsupported p
 await mkdir('build', { recursive: true })
 
 async function windowsResources() {
+  execFileSync('cmd.exe',['/d','/c','aircraft\\panel\\build.cmd','mirror'],{stdio:'inherit'})
   const archive = 'build/python.zip'
   const url = 'https://www.python.org/ftp/python/3.13.12/python-3.13.12-embed-amd64.zip'
   const binary = await readFile(archive).catch(async () => {
@@ -85,7 +86,7 @@ const native = [
 ]
 for (const required of windows ? [...common, ...native] : common)
   await access(join(base, required))
-for (const name of ['replay.py','scenario.json','reference.json','xcsoar.py','upgrade.py']) await access(join('engine',name))
+for (const name of ['replay.py','scenario.json','reference.json','xcsoar.py','upgrade.py','region.py']) await access(join('engine',name))
 for (const entry of (await readdir(base, { recursive: true })).sort()) {
   if (!/\.(acf|afl|obj|png|xpl)$/.test(entry)) continue
   const path = entry.replaceAll('\\', '/')

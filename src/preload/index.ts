@@ -2,6 +2,10 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { API } from '../shared/types'
 
 const lab: API = {
+  mirror:on=>ipcRenderer.invoke('mirror',on),
+  field:()=>ipcRenderer.invoke('field'),
+  region:(site,download)=>ipcRenderer.invoke('region',site,download),
+  task:points=>ipcRenderer.invoke('task',points),
   versions:(action,source='')=>ipcRenderer.invoke('versions',action,source),
   controls:action=>ipcRenderer.invoke('controls',action),
   status:()=>ipcRenderer.invoke('status'),

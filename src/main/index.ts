@@ -5,6 +5,7 @@ import { startEngine,defaultXCSoar,localXCSoar,pythonExecutable } from './engine
 import * as sim from './simulator'
 import { selected, registerUpdates } from './updates'
 import { registerHangar } from './hangar'
+import { registerPlanner } from './planner'
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
 
@@ -81,7 +82,7 @@ async function review(win: BrowserWindow) {
   async function shot(view: string) {
     // A hidden window can finish React work before the compositor presents it.
     await win.webContents.executeJavaScript(
-      'new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))'
+      'new Promise(done => { setTimeout(()=>done(false),1000);requestAnimationFrame(() => requestAnimationFrame(() => done(true))) })'
     )
     await wait(view === 'hangar' ? 1800 : 450)
     const frame = await win.webContents.capturePage()
@@ -107,6 +108,28 @@ async function review(win: BrowserWindow) {
     await check('.telemetry')
     await wait(2000)
     await shot('lab')
+    await check('#planner',true)
+    await check('#addTurn')
+    await wait(3200)
+    const circuit=await win.webContents.executeJavaScript("!!document.querySelector('#circuit')")
+    await check(circuit?'#circuit':'#starter',true)
+    await check('#sendTask')
+    const turns=await win.webContents.executeJavaScript("document.querySelectorAll('.pointRow').length")
+    if(turns!==(circuit?8:4))throw Error('Incomplete practice task')
+    const mapReady=await win.webContents.executeJavaScript(`{
+      const svg=document.querySelector('.overflight'),r=svg.getBoundingClientRect()
+      r.height>200 && [...svg.querySelectorAll('.turnNum')].every(p=>{
+        const b=p.getBoundingClientRect()
+        return b.width>0 && b.left>=r.left && b.right<=r.right && b.top>=r.top && b.bottom<=r.bottom
+      })
+    }`)
+    if(!mapReady)throw Error('Planner failed to display the full task')
+    await shot('planner')
+    if(process.argv.includes('--check-mirror')){
+      await check('#mirror',true)
+      await check('.mirrorBox img')
+      await shot('mirror')
+    }
     await check('#replay', true)
     await check('#play', true)
     await check('[data-running="true"]')
@@ -128,6 +151,8 @@ app.whenReady().then(async () => {
   engine = startEngine(root, app.isPackaged)
   registerUpdates(root,()=>!!computer)
   registerHangar(root)
+  registerPlanner(root,()=>!!computer || (smoke && process.argv.includes('--check-mirror')))
+  ipcMain.handle('field',()=>sim.placeField())
   ipcMain.handle('status',()=>sim.status())
   ipcMain.handle('controls',(_,action)=>sim.controls(action))
   ipcMain.handle('assist',(_,mode)=>sim.assist(mode))

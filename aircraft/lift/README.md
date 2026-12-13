@@ -1,12 +1,21 @@
 # SoaringLift practice display
 
-This Windows aircraft plugin is local to the JS3 and JS3 RES. Both switches
-default to off. The two integer datarefs can be set from the app.
+This Windows aircraft plugin is local to the JS3 and JS3 RES. All switches
+default to off. Three integer datarefs can be set from the app.
 
 | Dataref | Effect |
 |---|---|
 | `soaringlab/lift/visible` | Set to 1 to start a new display. Set to 0 to remove all markers and disarm assistance. |
 | `soaringlab/lift/active` | Set to 1 while visible to opt in to the synthetic energy contribution. Set to 0 to keep the display and remove the contribution. |
+| `soaringlab/lift/field` | Set to 1 while hidden, then turn on visibility to place a seven-core field. Hiding resets this switch. |
+
+The field adds six fixed columns relative to the first point and entry track.
+The additional read-only coordinates are `soaringlab/lift/cell2/latitude` and
+`soaringlab/lift/cell2/longitude` through `cell7`. Check both `placed` and
+`field` before reading them. The map and cockpit profile use the coordinates
+published by the plugin. The assistance calculation selects the strongest
+eligible contribution across all columns. The aircraft-load and power
+interlocks are identical to single-cell mode.
 
 The map and flight computer can read the position of the practice cell.
 Read `soaringlab/lift/placed` first. This read-only integer becomes 1 once

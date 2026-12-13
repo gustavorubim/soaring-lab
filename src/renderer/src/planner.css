@@ -1,0 +1,75 @@
+header {flex-shrink:0}
+header nav {position:static;transform:none;gap:5px}
+header nav button{padding:10px 12px}
+@media(max-width:1260px){header{padding:0 2%}.guide span{display:none}header nav button{padding:10px 8px}.links{gap:0}.links .guide{padding:10px}.brand{gap:5px;font-size:18px}.brand svg{width:36px}}
+@media(max-width:1080px){header nav button{font-size:13px;gap:6px}header nav svg{display:none}.links .guide{padding:8px}.links .computer{padding:9px}}
+.planner {flex:1;min-height:0;display:flex;flex-direction:column;--line:#dae3e8;--sea:#007b72;--ink:#172e42;color:var(--ink);background:white}
+.planningHead,.mapTools,.planningHead span,.mapKey,.mapBadges,.planActions,.taskHead,.liftOptions,.draftBar,.mapKey span,.planBody h3,.pointRow,.nextLeg {display:flex;align-items:center}
+.planningHead{gap:24px;padding:12px 2.3%;border-bottom:1px solid var(--line)}
+.planningHead select,.planningHead button,.planActions button,.practice>button,.planner #sendTask {border:1px solid var(--line);font-size:13px}
+.planningHead select{font-weight:650;padding:10px 14px}
+.planningHead button{margin-left:auto}
+.planningHead b{font-size:14px;font-weight:620;font-variant-numeric:tabular-nums}
+.planningHead .fix {gap:7px;color:#627485;font-size:13px}
+.planningHead small{font-size:11px;color:#65798a}
+.planningHead .rising{color:var(--sea)}
+.planBody {flex:1;min-height:0;display:flex;position:relative}
+.planBody aside{flex:0 0 clamp(305px,28vw,385px);padding:21px 23px 35px;overflow:auto;border-left:1px solid var(--line)}
+.regionChart,.mapSurface{position:relative;flex:1;overflow:hidden;min-width:0}
+.regionChart{background:#eef3f1}
+.mapSurface,.mapSurface canvas,.overflight{position:absolute;inset:0;width:100%;height:100%;cursor:grab;user-select:none;touch-action:none}
+.drawing .overflight {cursor:crosshair}
+.mapSurface:active .overflight{cursor:grabbing}
+.overflight text{font:650 12px Inter,sans-serif;fill:#183953;stroke:#fff;stroke-width:3px;paint-order:stroke}
+.overflight .turnNum{fill:white;stroke:none;font-size:11px}
+.mapTools,.mapBadges button,.mapKey,.mapScale,.nextLeg,.tapHint{background:#fffffff5;border-radius:10px;box-shadow:0 2px 9px #233f511f;border:1px solid #213c5019}
+.mapTools{position:absolute;right:18px;top:18px;flex-direction:column;overflow:hidden}
+.mapTools button{border-radius:0;width:42px;height:42px}
+.planner button:disabled{opacity:.45;cursor:default}
+.mapTools button[aria-pressed=true],.planningHead button[aria-pressed=true],.trackTask{background:var(--ink);color:white}
+.mapBadges,.mapScale,.mapCredit,.mapKey,.tapHint,.nextLeg,.planNote{position:absolute}
+.mapBadges{top:18px;left:18px;gap:7px;right:70px;flex-wrap:wrap;pointer-events:none}
+.mapBadges button{pointer-events:auto;font-size:12px;padding:10px 12px}
+.mapBadges button:first-child svg{color:var(--sea)}
+.mapScale,.mapCredit,.mapKey,.tapHint,.nextLeg{pointer-events:none}
+.mapCredit{bottom:6px;right:10px;font-size:10px;background:#ffffffbf;padding:3px 5px;color:#344d5d}
+.mapScale{left:18px;bottom:28px;padding:8px;text-align:center;font-size:11px}
+.mapScale b{display:block;height:6px;border:1.5px solid #1e384a;border-top:0;margin:0 auto 3px}
+.mapKey{right:18px;bottom:28px;padding:12px;gap:13px;font-size:11px;font-weight:540}
+.mapKey span:before{content:"";width:8px;height:8px;border-radius:50%;background:#009564;margin-right:6px}
+.mapKey span:nth-child(2):before{background:#dd8d13}
+.mapKey span:nth-child(3):before{background:#08bda9;box-shadow:0 0 0 3px #19b5a62e}
+.mapKey span:nth-child(4):before{background:#dc552b}
+.tapHint,.nextLeg,.planNote{bottom:92px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;font-size:13px;padding:13px 18px;gap:12px;white-space:nowrap}
+.nextLeg small{display:block;font-size:12px;color:#a9cfde;margin-top:4px}
+.planNote{bottom:22px;max-width:75%;white-space:normal;background:#142939;color:white;box-shadow:0 3px 20px #16334d55}
+.planNote:hover,.trackTask:hover{background:#253f51}
+.planBody h3{font-size:17px;gap:9px;margin:0}
+.practice{padding-bottom:18px;border-bottom:1px solid var(--line)}
+.liftOptions{margin:14px 0 10px;background:#edf2f5;padding:3px;border-radius:9px}
+.liftOptions button{flex:1;padding:9px;font-size:13px;color:#4b6377}
+.liftOptions button[aria-pressed=true]{background:white;color:var(--sea);box-shadow:0 1px 4px #12364920}
+.practice>button,.trackTask,.planner #sendTask{width:100%;font-size:13px}
+.planner p{line-height:1.55;color:#627383;font-size:13px;margin:11px 0 0}
+.taskHead{justify-content:space-between;margin:22px 0 14px}
+.taskHead strong{color:var(--sea);font-size:15px}
+.planActions{gap:8px;margin-bottom:10px}
+.planActions button{flex:1;white-space:nowrap;padding:10px 8px}
+.planActions button.primary{border-color:transparent}
+.pointRow{gap:5px;border-bottom:1px solid #ecf1f4;padding:9px 0}
+.pointRow.current{background:#fff1e9}
+.pointRow b{width:22px;line-height:22px;flex:none;text-align:center;border-radius:50%;font-size:12px;color:white;background:#df552b}
+.pointRow input{width:100%;min-width:0;margin:0;cursor:text;border:0;background:transparent;font:600 13px Inter;color:var(--ink)}
+.pointRow small{color:#687e8f;padding:2px}
+.pointRow button{padding:5px;color:#637c91}
+.pointRow button svg{width:15px}
+.draftBar{gap:4px;flex-wrap:wrap}
+.draftBar button{font-size:12px;padding:10px 6px}
+.trackTask{margin:4px 0 8px}
+.mirrorBox{flex:0 0 38%;display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;background:#0e1c2a;color:white;position:relative}
+.mirrorBox img{width:100%;height:calc(100% - 36px);object-fit:contain}
+.mirrorBox>div{padding:26px;max-width:350px}
+.mirrorBox h3{margin-top:12px}
+.mirrorBox p{color:#bfd1db;margin-bottom:18px}
+.mirrorBox small{color:#acbfcb;padding:10px}
+@media(max-width:1120px){.planningHead{gap:14px}.mapKey{gap:9px}.planBody aside{padding:16px}.mapBadges button{padding:9px 8px}}

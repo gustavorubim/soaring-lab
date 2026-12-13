@@ -26,7 +26,29 @@ export async function status(){
   const [acf,paused,kt,alt,te,visible,active,mast,dcu,soc,kw,lat,lon,track,placed,cellLat,cellLon]=await Promise.all(ids.map(id=>id===undefined?null:query('datarefs/'+id+'/value')))
   if(!acf)throw Error('No aircraft loaded')
   const name=Buffer.from(acf,'base64').toString().split('\\0')[0].replaceAll('\\','/').split('/').pop()!
-  return {name,paused:!!paused,ias:kt*1.852,alt,te:te*.00508,visible,active,mast,dcu,soc,kw,lat,lon,track,cell:placed&&visible?{lat:cellLat,lon:cellLon}:null}
+  const cell=placed&&visible?{lat:cellLat,lon:cellLon}:null
+  const cells=cell?[cell]:[]
+  const field=visible==null?null:await trainingField().catch(()=>null)
+  if(cell && field?.enabled){
+    const names=Array.from({length:6},(_,i)=>['latitude','longitude'].map(d=>'soaringlab/lift/cell'+(i+2)+'/'+d)).flat()
+    const list:{name:string;id:number}[]=await query('datarefs?'+new URLSearchParams(names.map(name=>['filter[name]',name])))
+    const values=await Promise.all(names.map(n=>query('datarefs/'+list.find(f=>f.name===n)!.id+'/value')))
+    for(let i=0;i<12;i+=2) cells.push({lat:values[i],lon:values[i+1]})
+  }
+  return {name,paused:!!paused,ias:kt*1.852,alt,te:te*.00508,visible,active,mast,dcu,soc,kw,lat,lon,track,cell,cells,field:field?.enabled??null}
+}
+async function trainingField(){
+  const [item]=await query('datarefs?filter%5Bname%5D=soaringlab/lift/field')
+  if(item?.name!=='soaringlab/lift/field')return null
+  const path='datarefs/'+item.id+'/value'
+  return {path,enabled:!!await query(path)}
+}
+export async function placeField(){
+  const field=await trainingField()
+  if(!field)throw Error('Update the JS3 from Hangar first.')
+  await assist(0)
+  await query(field.path,'PATCH',1)
+  await assist(1)
 }
 export async function controls(action:string){
   const live=await status()

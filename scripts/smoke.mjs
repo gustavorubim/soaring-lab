@@ -21,7 +21,7 @@ if (packaged) {
     if (createHash('sha256').update(data).digest('hex') !== file.sha256)
       throw Error('Packaging corrupted ' + file.path)
   }
-  for (const path of ['runtime/python.exe', 'xcsoar/XCSoar.exe', 'xcsoar/source-7.46.1.zip', 'aircraft/JS3/plugins']) {
+  for (const path of ['runtime/python.exe', 'xcsoar/XCSoar.exe', 'xcsoar/source-7.46.1.zip', 'aircraft/JS3/plugins','SoaringMirror.exe']) {
     const present = await access(join(root, path)).then(() => true, () => false)
     if (present !== (process.platform === 'win32')) throw Error('Incorrect platform resource: ' + path)
   }
@@ -51,12 +51,13 @@ const exe = packaged ? target[0] : dev ? createRequire(import.meta.url)('electro
 const args = [...(dev ? ['.'] : []), '--check-replay']
 if (process.env.CI && process.platform !== 'darwin') args.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader')
 if (process.argv.includes('--software-preview')) args.push('--software-preview')
+if (process.argv.includes('--check-mirror')) args.push('--check-mirror')
 const app = spawn(exe, args, {
   stdio: 'inherit',
   windowsHide: true,
 })
 const dir = join(tmpdir(), 'SoaringLab-review-' + app.pid)
-const timeout = setTimeout(() => app.kill(), 60000)
+const timeout = setTimeout(() => app.kill(), 150000)
 const [code] = await once(app, 'exit')
 clearTimeout(timeout)
 await cp(dir, 'build/review', { recursive: true, filter: (src) => !src.includes('profile') })

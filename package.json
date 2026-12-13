@@ -8,7 +8,7 @@
   "main": "out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
-    "check": "tsc --noEmit && python -m unittest discover -s tests && python aircraft/flight/build.py --check && python aircraft/flight/test_model.py && python aircraft/flight/test_polar.py && python aircraft/cockpit/test_cockpit.py && node --test aircraft/flight/record.test.mjs tests/installation.test.mjs",
+    "check": "tsc --noEmit && python -m unittest discover -s tests && python aircraft/flight/build.py --check && python aircraft/flight/test_model.py && python aircraft/flight/test_polar.py && python aircraft/cockpit/test_cockpit.py && node --test aircraft/flight/record.test.mjs tests/installation.test.mjs tests/task.test.mjs",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "smoke": "node scripts/smoke.mjs",

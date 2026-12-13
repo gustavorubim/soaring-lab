@@ -16,6 +16,16 @@
 
 **Development preview** · Captured in X-Plane 12.4.4 and the Soaring Lab desktop app. Select a screenshot for the full-resolution view. The full simulator integration currently requires Windows x64. See the [platform guide](docs/packaging.md) for macOS and Linux. This independent project is for simulation only and has no manufacturer endorsement.
 
+## Plan a practice flight
+
+[![Seven practice cores and the JS3 on the regional map north of Adelaide](docs/preview/planner.webp)](docs/planner.png)
+
+1. Open **Planner** and choose Adelaide or Aosta. Drag to pan, scroll to zoom around the pointer, or follow the glider with the crosshair. The app reads the local [XCSoar regional map](https://www.xcsoar.org/download/maps/) and displays roads, waterways and town names. Select **Get map** to download the selected file once. The grid works offline without it. Map data includes [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). This is a simulator training display without terrain clearance or airspace guidance.
+2. For a first exercise, choose **Try a triangle from air start**. Alternatively, load a JS3 in Flight lab, choose **Place seven cores** in Planner and briefly unpause. **Use cores** draws a closed circuit through the simulated lift. The teal markers identify the practice field. The green and amber trail records observed total energy. **Assist** is a separate, experimental energy input.
+3. Use **Add points** to click up to ten locations. Rename or reorder them, then select **Close circuit** to return to the first point. Each region keeps one draft. **Track task** watches for entry and exit at the start and entry at subsequent 500 m cylinders. The app shows distance, true bearing and the change in altitude at the finish. This practice tracker uses sampled positions and does not implement contest scoring.
+4. **Save to XCSoar** writes a separate racing task in the managed simulator profile. Load the new `.tsk` file from XCSoar’s task manager. This never replaces the active task. Moving or hiding training cores does not move saved turnpoints. Rebuild a route if you want to follow the new field.
+5. On Windows, open XCSoar through Soaring Lab and select **XCSoar mirror** to view that client beside the map. Keep XCSoar unminimized and use its own window for input. The mirror stops when you leave the view. It reads only the managed XCSoar client, using the same window checks as the cockpit.
+
 ## Start here
 
 1. Download the `desktop-windows-2022` artifact from a successful [desktop workflow](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml) while signed in to GitHub, or [build locally](docs/packaging.md). Extract and run `Soaring-Lab-0.1.0-x64-Setup.exe`. This unsigned build includes Electron, Python, XCSoar, both aircraft and the Windows aircraft plugins.
@@ -51,7 +61,7 @@ To test a fork, close the XCSoar window and choose **Flight lab → Run local bu
 
 The weather selector sets native X-Plane thermal strength when loading a flight. **Markers** adds cyan rings for an independent practice cell 800 m ahead, plus a trail of measured total-energy climb (green), sink (amber) and near-neutral segments (gray). It cannot locate native thermal cores. **Practice lift** also applies a bounded forward force equivalent to a maximum of 2 m/s of energy gain at the center. It is an experimental energy approximation. It does not reproduce a vertical gust or roll effects. Keep it off for performance testing. The [lift source](aircraft/lift) includes the engagement conditions and tests.
 
-Turn markers on and unpause briefly to place the cell. Flight lab plots its geographic center and your track on a north-up local map. To display the same point in XCSoar, open XCSoar after placement and zoom in to 10 km or closer. The SIM Thermal waypoint is a snapshot. Close and reopen XCSoar after moving or hiding the cell. A pilot looking at an outdated waypoint should use the Flight lab position as the current reference. Flight lab shows the trail immediately. In X-Plane, nearby samples are delayed to keep the chase camera clear.
+Turn markers on and unpause briefly to place the cell. Flight lab plots the first core and your track on a north-up local map. Planner shows the entire field. To display the same positions in XCSoar, open XCSoar after placement and zoom in to 10 km or closer. SIM Thermal waypoints are a snapshot. Close and reopen XCSoar after moving or hiding the field. In X-Plane, nearby trail samples are delayed to keep the chase camera clear.
 
 [![Cyan training rings seen through the JS3 canopy in X-Plane](docs/preview/Thermal-cockpit.webp)](docs/Thermal-cockpit.png)
 

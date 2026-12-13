@@ -1,6 +1,6 @@
 # Building Soaring Lab
 
-Run the build on the target operating system. Use Node 24, npm and Python 3.13 with `python` on PATH. The first build needs network access to retrieve dependencies, Electron packaging tools and, on Windows, pinned Python and XCSoar archives.
+Run the build on the target operating system. Use Node 24, npm and Python 3.13 with `python` on PATH. On Windows, install Visual Studio 2022 C++ build tools with the Windows SDK for the XCSoar mirror. The first build needs network access to retrieve dependencies, Electron packaging tools and, on Windows, pinned Python and XCSoar archives.
 
 ```sh
 npm ci

@@ -21,6 +21,8 @@ import {
 } from 'lucide-react'
 import { Updates } from './Updates'
 import { FlightLab } from './FlightLab'
+import { Planner } from './Planner'
+import { Map as MapIcon } from 'lucide-react'
 import { Model, type View } from './Model'
 import type { Flight } from '../../shared/types'
 import './style.css'
@@ -57,6 +59,9 @@ function Header({
         </button>
         <button id="lab" className={replay==='lab' ? 'active' : ''} onClick={() => change('lab')}>
           <PlaneTakeoff /> Flight lab
+        </button>
+        <button id="planner" className={replay==='planner' ? 'active' : ''} onClick={()=>change('planner')}>
+          <MapIcon /> Planner
         </button>
         <button id="replay" className={replay==='replay' ? 'active' : ''} onClick={() => change('replay')}>
           <ChartNoAxesCombined />
@@ -311,7 +316,8 @@ function App() {
     <>
       <Header replay={replay} change={change} guide={() => show(true)} updates={()=>software(true)} />
       {updates&&<Updates close={()=>software(false)}/>}
-      {replay==='lab' ? <FlightLab /> : replay==='replay' ? <Replay /> : <Hangar />}
+      {replay==='lab' ? <FlightLab /> : replay==='replay' ? <Replay /> : replay==='planner'?null:<Hangar />}
+      <Planner open={replay==='planner'} />
       {guide && (
         <div className="shade" onClick={() => show(false)}>
           <article role="dialog" aria-label="Quick start" onClick={(e) => e.stopPropagation()}>
