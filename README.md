@@ -1,0 +1,58 @@
+# Soaring Lab · JS3 for X-Plane 12
+
+Simulator prototype, tested on Windows x64 with X-Plane 12.4.4. Includes an original unpowered 18 m JS3 and a JS3 RES with an electric motor. For simulator use only. The model has no manufacturer endorsement. The [build matrix](docs/packaging.md) covers macOS arm64 and Linux x64 desktop builds. The native simulator plugins currently require Windows.
+
+![JS3 three-view](docs/JS3-three-view.png)
+
+## Start here
+
+1. Run `dist/Soaring-Lab-0.1.0-x64-Setup.exe`. This local build is unsigned. It includes Electron, the Python runtime, XCSoar, both aircraft and the Windows aircraft plugins.
+2. For a new X-Plane installation, create `Aircraft/Soaring Lab`. Choose **Export both variants** in Hangar and select that parent folder. This creates `JS3` and refuses to overwrite an existing aircraft. The aircraft shipped here has already been copied into the local test simulator. Updating the desktop app alone does not update an existing simulator folder.
+3. Start X-Plane and open **Flight lab**. Choose Adelaide, few clouds, thermals off and a runway for the RES or an airborne start for the pure glider. Confirm the flight replacement. Aosta requires local scenery. The connection uses X-Plane's local Web API v3 on port 8086.
+4. Choose **Panel view** for a closer look at the instruments. **Forward view** restores the normal view. The [flight guide](aircraft/flight/README.md) lists the available flap, wheel, trim, speedbrake and release controls. Hardware assignments remain yours.
+
+## Electric self-launch in the simulation
+
+With JS3 RES selected, use an engines-running runway start and keep the throttle at idle. There are two switches above the lower-left display. Use the left one for **RES master**. Wait for the self-test to reach STANDBY. Use the right switch for **Extend / retract**. At READY the throttle controls the electric motor. The left and right halves of the knob below the display decrease and increase the throttle. Flight lab offers the same master and mast commands. X-Plane bindings are `soaringlab/res/master` and `soaringlab/res/pylon`.
+
+For the scripted test we used 480 kg, the fifth flap setting, stowed spoilers and wheel brake released. At idle, command retraction and wait for STANDBY before switching off. The simulator must be unpaused for the mechanism to move. The mast takes about six simulated seconds each way plus blade indexing time.
+
+The [manufacturer's RES description](https://jonker-sailplanes.com/propulsion-systems/) and [JS-MD 3 RES manual, section 8](https://www.manualslib.com/manual/3365319/Jonker-Sailplanes-Js3-Res.html) informed the simulator controls. The prototype combines two packs into one 7.4 kWh bank. The small display rounds charge to 5%, RPM to hundreds and indicated motor power to whole kW. The self-test is timed. Separate 12 V feeds, contactor faults, charging, heat, limits and the full DCU menu are outside this prototype. It does not simulate a real-world operating checklist.
+
+## Flight computer and local development
+
+**Open XCSoar** runs the bundled Windows 7.46.1 application. Review the first-run notice in that window. Keep it open and unminimized. It can be behind X-Plane. Use the XCSoar window for input. The panel shows a read-only live capture of that window. It returns to standby if no window is available. See [SoaringPanel](aircraft/panel/README.md).
+
+The bridge reads position, UTC, track, ground speed, pressure altitude, TAS and total energy from X-Plane and sends GGA, RMC and LXWP0 via a loopback TCP connection to the managed LX profile. It stops advancing position while paused. Use the isolated profile in `%LOCALAPPDATA%/SoaringLab/XCSoarData`. Maps for Adelaide and the Alps are local test data. New installs can choose regional files using XCSoar. Changing flight regions does not switch map files.
+
+To test a fork, close the XCSoar window and choose **Flight lab → Run local build**. Select a trusted local Windows build named `XCSoar.exe` with its dependencies alongside it. Each selection is for that launch. The next standard launch uses the bundled build. The packaged `resources/xcsoar` includes the corresponding source archive, license and authors. The [vendoring notes](vendor/xcsoar/README.txt) record its origin. The app uses the simulator profile for both builds. Back it up before testing profile migrations.
+
+## Lift experiments
+
+The weather selector sets native X-Plane thermal strength when loading a flight. **Markers** adds cyan rings for an independent practice cell 800 m ahead, plus a trail of measured total-energy climb (green), sink (amber) and near-neutral segments (gray). It cannot locate native thermal cores. **Practice lift** also applies a bounded forward force equivalent to a maximum of 2 m/s of energy gain at the center. It is an experimental energy approximation. It does not reproduce a vertical gust or roll effects. Keep it off for performance testing. The [lift source](aircraft/lift) includes the engagement conditions and tests.
+
+Turn markers on and unpause briefly to place the cell. Flight lab plots its geographic center and your track on a north-up local map. To display the same point in XCSoar, open XCSoar after placement and zoom in to 10 km or closer. The SIM Thermal waypoint is a snapshot. Close and reopen XCSoar after moving or hiding the cell. A pilot looking at an outdated waypoint should use the Flight lab position as the current reference. Flight lab shows the trail immediately. In X-Plane, nearby samples are delayed to keep the chase camera clear.
+
+![Visibility-only rings in X-Plane](docs/Thermal-cockpit.png)
+
+## Updates
+
+Open the circular arrows button in the header to check stable public releases. Builds produced on GitHub get the repository from the workflow. Enter the public owner/repository on a local build. A newer Soaring Lab release links to the release page for manual installation. XCSoar uses a separate version check. On Windows, close the managed XCSoar window, choose **Upgrade** and confirm to stage the official 64-bit portable ZIP in the app data directory. The helper verifies its SHA-256 against GitHub's release metadata before extracting. Reopen XCSoar for the change to take effect. **Restore bundled** returns to the pinned version. Existing profile settings can differ between versions.
+
+## Reproduction
+
+Use Windows, Node 24 and Python 3.12 or later. Install dependencies with `npm ci`. Use `npm run check` and `npm run pack` to verify the aircraft, build the app, hash-check the runtime downloads and create the NSIS installer. Use `npm run dev` for development after packaging the vendor files once. The development app uses Python from PATH.
+
+```powershell
+npm run smoke -- "dist/win-unpacked/Soaring Lab.exe"
+python scripts/verify-release.py dist/win-unpacked/resources "C:/X-Plane 12/Aircraft/Soaring Lab/JS3"
+node aircraft/flight/record.mjs 60
+```
+
+The smoke test uses a disposable profile to check hangar, cockpit, Flight lab, offline ASK 21 replay and process shutdown. The recorder only reads data. The scripts `scripts/test-flight.mjs` and `scripts/res-trial.mjs` are manual lab tools that replace the current flight or move simulator controls. The latter applies temporary stick inputs for a repeatable launch and releases control on completion.
+
+See [exterior](aircraft/exterior/README.md), [cockpit](aircraft/cockpit/README.md), [model](aircraft/flight/README.md) and [benchmark](aircraft/flight/benchmark/report.md). Regenerate the RES control surface with `python aircraft/res/display.py` after changing the main panel. This needs Pillow and the local Windows Consolas Bold font. Native plugin builds require the X-Plane SDK and MSVC 2022. Set XPSDK to the SDK root and use each plugin's build.cmd. The compiled plugins are included in the aircraft tree.
+
+## What remains
+
+The synthetic airfoils and photo-based cockpit are approximations. Several buttons are decorative. The real JS3 RES's exact fuselage length, battery electronics, propulsion drag, climb performance, sound, lighting at night, broader speed and ballast curves, stalls, towing, landing and VR require further development. Flight lab supplies a small set of starts and weather options. See [the plan](PLAN.md) for reversible component updates, task synchronization and later features.

@@ -1,0 +1,28 @@
+I
+800
+OBJ
+
+TEXTURE JS3_cockpit_texture.png
+GLOBAL_cockpit_lit
+GLOBAL_no_shadow
+POINT_COUNTS 4 0 0 6
+
+VT -0.06 0.0994049 1.0368115 0 0.309017 0.9510565 0 0
+VT 0.06 0.0994049 1.0368115 0 0.309017 0.9510565 1 0
+VT 0.06 0.2705951 0.9811885 0 0.309017 0.9510565 1 1
+VT -0.06 0.2705951 0.9811885 0 0.309017 0.9510565 0 1
+IDX 0
+IDX 2
+IDX 1
+IDX 0
+IDX 3
+IDX 2
+
+ANIM_begin
+ANIM_trans 0 0.08 0.48 0 0.08 0.48 0 0 none
+ANIM_rotate 1 0 0 0 -58 0 1 sim/flightmodel2/misc/canopy_open_ratio
+ANIM_trans 0 -0.08 -0.48 0 -0.08 -0.48 0 0 none
+ATTR_cockpit
+TRIS 0 6
+ATTR_no_cockpit
+ANIM_end

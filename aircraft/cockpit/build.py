@@ -1,0 +1,793 @@
+"""Build the original Rapture prototype's OBJ8 interior from a dimensioned mesh."""
+from contextlib import contextmanager
+from pathlib import Path
+from math import pi, sin, cos, radians, hypot
+import numpy as np
+from PIL import Image
+from materials import OUT, SIZE, HEIGHT, TILES, make_materials
+
+X,Y,Z = np.eye(3)
+ZERO = np.zeros(3)
+
+
+def unit(v):
+    return v / np.linalg.norm(v)
+
+
+def rot(axis, degrees):
+    x,y,z = unit(axis)
+    a = radians(degrees)
+    skew = np.array([[0,-z,y],[z,0,-x],[-y,x,0]])
+    return np.eye(3)+skew*sin(a)+(skew@skew)*(1-cos(a))
+
+
+def fmt(values):
+    return " ".join(f"{v:.7f}".rstrip("0").rstrip(".") for v in values)
+
+
+class Mesh:
+    """Transforms are baked into vertices, OBJ8 changes happen around world pivots."""
+    def __init__(self):
+        self.vt, self.idx, self.commands = {}, [], []
+        self.first = 0
+        self.origin, self.basis = ZERO, np.eye(3)
+
+    @contextmanager
+    def local(self, origin, basis=np.eye(3)):
+        save = self.origin, self.basis
+        self.origin = self.origin + self.basis @ origin
+        self.basis = self.basis @ basis
+        yield
+        self.origin, self.basis = save
+
+    def flush(self):
+        if self.first < len(self.idx):
+            self.commands.append(f"TRIS {self.first} {len(self.idx)-self.first}")
+            self.first = len(self.idx)
+
+    @contextmanager
+    def animate(self, pivot, *animations):
+        self.flush()
+        self.commands.append("ANIM_begin")
+        p = self.origin+self.basis@pivot
+        if np.linalg.norm(p)>0:
+            self.commands.append(f"ANIM_trans {fmt(p)} {fmt(p)} 0 0 none")
+        for axis, start, stop, lo, hi, ref in animations:
+            if axis is None:
+                a,b = self.basis@start,self.basis@stop
+                self.commands.append(f"ANIM_trans {fmt(a)} {fmt(b)} {lo} {hi} {ref}")
+            elif isinstance(start,list):
+                self.commands.append(f"ANIM_rotate_begin {fmt(self.basis@axis)} {ref}")
+                self.commands += ["ANIM_rotate_key "+fmt(pair) for pair in start]
+                self.commands.append("ANIM_rotate_end")
+                if stop is not None:
+                    self.commands.append(f"ANIM_keyframe_loop {stop}")
+            else:
+                self.commands.append(f"ANIM_rotate {fmt(self.basis@axis)} {fmt([start,stop,lo,hi])} {ref}")
+        if np.linalg.norm(p)>0:
+            self.commands.append(f"ANIM_trans {fmt(-p)} {fmt(-p)} 0 0 none")
+        yield
+        self.flush()
+        self.commands.append("ANIM_end")
+
+    def face(self, mat, points, normals=None, uv=None):
+        # Supply per-corner normals, or a direction to select the front face.
+        p = np.asarray(points)
+        n = unit(np.cross(p[1]-p[0],p[2]-p[0]))
+        if np.ndim(normals)==1:
+            if n@normals < 0:
+                n = -n
+            normals=None
+        if normals is None:
+            normals=[n]*len(p)
+        if uv is None:
+            uv = [(0,0),(1,0),(1,1),(0,1)]
+        x,y,w,h = TILES[mat]
+        ids = []
+        for pos,vec,(s,t) in zip(p,normals,uv):
+            row = (*tuple(self.origin + self.basis @ pos), *tuple(self.basis @ vec),
+                   (x+3+s*(w-6))/SIZE, 1-(y+3+(1-t)*(h-6))/HEIGHT)
+            assert np.all(np.isfinite(row)), (mat, p)
+            ids.append(self.vt.setdefault(fmt(row),len(self.vt)))
+        # OBJ8 requires clockwise front faces, opposite the right-hand normal.
+        for i in range(1,len(ids)-1):
+            cross = np.cross(p[i]-p[0],p[i+1]-p[0])
+            assert np.linalg.norm(cross)>1e-12
+            if cross@normals[0]>0:
+                self.idx.extend((ids[0],ids[i+1],ids[i]))
+            else:
+                self.idx.extend((ids[0],ids[i],ids[i+1]))
+
+    def write(self):
+        self.flush()
+        assert len(self.vt)<65536, len(self.vt)
+        lines = ["I","800","OBJ","","TEXTURE cockpit.png","TEXTURE_LIT cockpit_LIT.png",
+                 "TEXTURE_NORMAL cockpit_NML.png","NORMAL_METALNESS","GLOBAL_specular 1.0",
+                 f"POINT_COUNTS {len(self.vt)} 0 0 {len(self.idx)}",""]
+        lines += ["VT "+v for v in self.vt]
+        end = len(self.idx)//10*10
+        lines += ["IDX10 "+" ".join(map(str,self.idx[i:i+10])) for i in range(0,end,10)]
+        lines += ["IDX "+str(i) for i in self.idx[end:]]
+        lines += ["","ATTR_LOD 0 150",*self.commands,""]
+        (OUT/"cockpit.obj").write_text("\n".join(lines), encoding="ascii", newline="\n")
+        print(f"cockpit.obj, {len(self.vt)} vertices, {len(self.idx)//3} triangles")
+
+
+m = Mesh()
+GAUGES = "sim/cockpit2/gauges/indicators/"
+CONTROLS = "sim/cockpit2/controls/"
+CANOPY = "sim/flightmodel2/misc/canopy_open_ratio"
+
+
+def circle(n):
+    return np.arange(n)*2*pi/n
+
+
+def box(mat,center,dimensions):
+    half = np.array(dimensions)/2
+    for a,b,c in [(X,Y,Z),(Y,Z,X),(Z,X,Y)]:
+        for sign in (-1,1):
+            o = center + c*sign*half
+            u,v = a*half,b*half
+            m.face(mat,[o-u-v,o+u-v,o+u+v,o-u+v],c*sign)
+
+
+def ring(mat,z0,r0,z1,r1,n=36):
+    """A cylindrical, annular or tapered strip, normal toward radius and/or +Z."""
+    a = circle(n)
+    vec = np.column_stack((np.cos(a),np.sin(a),np.zeros(n)))
+    normals = (vec*(z1-z0)+Z*(r0-r1))/hypot(z1-z0,r1-r0)
+    for i in range(n):
+        j=(i+1)%n
+        m.face(mat, [r0*vec[i]+z0*Z,r0*vec[j]+z0*Z,r1*vec[j]+z1*Z,r1*vec[i]+z1*Z],
+               [normals[i],normals[j],normals[j],normals[i]],
+               [(i/n,0),((i+1)/n,0),((i+1)/n,1),(i/n,1)])
+
+
+def disc(mat,z,r,n=36,sign=1):
+    a = circle(n)
+    vec = np.column_stack((np.cos(a),np.sin(a),np.zeros(n)))
+    for i in range(n):
+        j=(i+1)%n
+        m.face(mat,[Z*z,Z*z+r*vec[i],Z*z+r*vec[j]],Z*sign,
+               [(.5,.5),.5+vec[i,:2]/2,.5+vec[j,:2]/2])
+
+
+def rod(mat, start, end, radius, n=12, caps=True):
+    z=unit(np.subtract(end,start))
+    x=unit(np.cross(Y if abs(z[1])<.95 else X,z))
+    with m.local(start,np.column_stack((x,np.cross(z,x),z))):
+        length=np.linalg.norm(np.subtract(end,start))
+        ring(mat,0,radius,length,radius,n)
+        if caps:
+            disc(mat,0,radius,n,-1)
+            disc(mat,length,radius,n)
+
+
+def pillow(mat,center,half,power=.6,n=20,k=8):
+    """Soft superellipsoid, using analytic normals and a continuous stitched UV."""
+    u,v=np.meshgrid(np.linspace(0,2*pi,n+1),np.linspace(-1.569,1.569,k+1))
+    coords=np.stack((np.cos(v)*np.cos(u),np.cos(v)*np.sin(u),np.sin(v)),axis=-1)
+    pts=center+np.sign(coords)*abs(coords)**power*half
+    norm=np.sign(coords)*abs(coords)**(2-power)/half
+    norm/=np.linalg.norm(norm,axis=-1,keepdims=True)
+    for i in range(n):
+        for j,sign in [(0,-1),(k,1)]:
+            m.face(mat,[center+Z*half*sign,pts[j,i],pts[j,i+1]],Z*sign)
+        for j in range(k):
+            ij=[(j,i),(j,i+1),(j+1,i+1),(j+1,i)]
+            m.face(mat,[pts[p] for p in ij],[norm[p] for p in ij],[(b/n,a/k) for a,b in ij])
+
+
+def plaque(mat,center,u,v):
+    o=np.array(center)
+    m.face(mat,[o-u-v,o+u-v,o+u+v,o-u+v])
+
+
+def stitches(origin,axis,across,normal,half,power,offset,length,spacing=.0052):
+    """Follow a superellipsoid seam with a narrow welt and individual saddle stitches."""
+    a,b,c=half
+    exponent=2/power
+    def surface(t,d):
+        height=max(0,1-abs(t/a)**exponent-abs(d/b)**exponent)**(1/exponent)
+        return np.asarray(origin)+axis*t+across*d+normal*(c*height)
+    def strip(start,end,w,h,mat):
+        p=surface(start,offset)+h*normal
+        q=surface(end,offset)+h*normal
+        m.face(mat,[p-w*across,q-w*across,q+w*across,p+w*across],normal)
+    count=round(2*length/spacing)
+    ts=np.linspace(-length,length,count+1)
+    for p,q in zip(ts,ts[1:]):
+        strip(p,q,.00086,.00008,"ink")
+        strip(p+.00035,q-.00055,.00041,.00023,"thread")
+        strip(p+.00030,p+.00103,.00049,.00026,"seam")
+
+
+def screw(x,y,z,r=.0028):
+    with m.local((x,y,z)):
+        ring("steel",0,r,.0009,.79*r,10)
+        disc("alloy",.0009,.79*r,10)
+        with m.local((0,0,.001),rot(Z,x*1200+y*660)):
+            plaque("black",ZERO,r*.59*X,r*.14*Y)
+            plaque("black",.00003*Z,r*.14*X,r*.59*Y)
+
+
+def dial(name,x,y,r):
+    """Machined rings, PBR coatings and animated hands centered on panel local Z."""
+    with m.local((x,y,0)):
+        ring("black",0,r,.004,r,48)
+        ring("bezel",.004,r,.006,.956*r,48)
+        ring("steel",.006,.956*r,.006,.939*r,48)
+        ring("black",.006,.939*r,.006,.88*r,48)
+        ring("alloy",.006,.88*r,.0057,.866*r,48)
+        ring("bezel",.0057,.866*r,.002,.84*r,48)
+        if name=="hdg":
+            with m.animate(ZERO,(Z,0,360,0,360,GAUGES+"compass_heading_deg_mag")):
+                disc(name,.002,.841*r,48)
+            m.face("orange",[(-.002,r,.0062),(.002,r,.0062),(0,.72*r,.0062)],Z)
+            return
+        disc(name,.002,.841*r,48)
+        if name in ("alt","ias","te"):
+            for side in (-1,1):
+                for top in (-1,1):
+                    screw(side*r*.81,top*r*.81,0)
+        if name=="ias":
+            hand(r,40,ZERO,"white",GAUGES+"airspeed_kts_pilot",
+                 [(-100,150),(0,150),(150/1.852,0),(300/1.852,-150),(400,-150)])
+        elif name=="te":
+            hand(r,39,ZERO,"gold",GAUGES+"total_energy_fpm",
+                 [(-4000,240),(-5/.00508,240),(0,90),(5/.00508,-60),(4000,-60)])
+        elif name=="alt":
+            # Altitude is feet. Short vermilion hand makes one turn per 10 km.
+            for scale,factor,color,dz in [(10000,.69,"orange",-.0007),(1000,1,"white",0)]:
+                keys=[(m/.3048,-360*m/scale) for m in range(-2000,20001,scale//4)]
+                hand(factor*r,-360*1530/scale,Z*dz,color,GAUGES+"altitude_ft_pilot",keys)
+        else:
+            hand(r,-36.4,ZERO,"white","sim/cockpit2/gauges/actuators/barometer_setting_in_hg_pilot",
+                 [(h/33.8638867,(1000-h)*2.8) for h in (950,1000,1050)])
+        ring("black",.003,r*.103,.005,r*.085,16)
+        disc("alloy",.005,r*.085,16)
+        disc("ink",.0051,r*.055,16)
+
+
+def hand(r,pose,offset,color,ref,keys):
+    # A representative attitude baked into the mesh also makes unanimated previews legible.
+    anim=[(v,a-pose) for v,a in keys]
+    with m.animate(ZERO,(Z,anim,None,None,None,ref)), m.local(offset+.0039*Z,rot(Z,pose)):
+        w=.028*r
+        m.face(color,[(-w,-.18*r,0),(w,-.18*r,0),(.6*w,.60*r,0),
+                      (0,.743*r,0),(-.6*w,.60*r,0)],Z,[(0,0),(1,0),(.8,.8),(.5,1),(.2,.8)])
+        m.face("steel",[(-w,-.26*r,0),(w,-.26*r,0),(w,-.18*r,0),(-w,-.18*r,0)],Z)
+
+
+DISPLAY_CENTER = np.array((0,.185,1.009))
+DISPLAY_BASIS = rot(X,-18)
+DISPLAY_SIZE = .120,.180
+DISPLAY_DEPTH = .009
+PANEL_CENTER = DISPLAY_CENTER - DISPLAY_BASIS@Z*DISPLAY_DEPTH
+
+
+def export_screen():
+    """Keep the 3-D panel dynamic texture on an isolated two-triangle surface."""
+    base=OUT.parent
+    panels=base/"cockpit_3d"/"-PANELS-"
+    panels.mkdir(parents=True,exist_ok=True)
+    standby = Image.new("RGB",(1024,1024),"#090e15")
+    for target in (panels/"Panel.png",panels/"Panel_General.png",base/"JS3_cockpit_texture.png"):
+        if not target.exists():
+            standby.save(target)
+    lines = ["I","800","OBJ","","TEXTURE JS3_cockpit_texture.png","GLOBAL_cockpit_lit",
+             "GLOBAL_no_shadow","POINT_COUNTS 4 0 0 6",""]
+    normal = DISPLAY_BASIS@Z
+    for u,v in ((0,0),(1,0),(1,1),(0,1)):
+        pos = DISPLAY_CENTER + DISPLAY_BASIS@((u-.5)*DISPLAY_SIZE[0]*X+(v-.5)*DISPLAY_SIZE[1]*Y)
+        lines.append("VT "+fmt([*pos,*normal,u,v]))
+    lines.extend([f"IDX {i}" for i in (0,2,1,0,3,2)])
+    lines += ["","ANIM_begin","ANIM_trans 0 0.08 0.48 0 0.08 0.48 0 0 none",
+              f"ANIM_rotate 1 0 0 0 -58 0 1 {CANOPY}",
+              "ANIM_trans 0 -0.08 -0.48 0 -0.08 -0.48 0 0 none",
+              "ATTR_cockpit","TRIS 0 6","ATTR_no_cockpit","ANIM_end",""]
+    # display.py adds variant-specific screens and manipulators to this base.
+    Path(__file__).with_name("surface.obj").write_text("\n".join(lines), encoding="ascii", newline="\n")
+
+
+def glass():
+    """Convex 0.35 mm crown covers with shallow outer chamfers and coating wear."""
+    size=512
+    y,x=np.mgrid[-1:1:512j,-1:1:512j]
+    radius=np.hypot(x,y)
+    edge=np.exp(-((radius-1)/.041)**2)
+    noise=np.random.default_rng(184)
+    haze=noise.normal(0,.42,x.shape)
+    dust=(noise.random(x.shape)<.00072)*noise.uniform(4,31,x.shape)
+    # The blue channel is nonmetallic, preserving the dielectric Fresnel response.
+    tint=np.empty((size,size,4),np.uint8)
+    tint[:]=(72,113,132,0)
+    tint[...,3]=np.clip(5+edge*13+dust+haze,1,48)
+    coating=np.empty_like(tint)
+    coating[:]=(128,128,0,228)
+    coating[...,3]=np.clip(234+haze-edge*16-dust,128,250)
+    Image.fromarray(tint).save(OUT/"cockpit_glass.png")
+    Image.fromarray(coating).save(OUT/"cockpit_glass_NML.png")
+    data,idx=[],[]
+    n=48
+    for cx,cy,r,dz in [(-.106,.022,.034,0),(.101,.024,.033,.003),
+                       (.179,-.056,.033,0),(-.053,-.119,.012,0)]:
+        offset=len(data)
+        for k,t in enumerate([0,.25,.50,.75,.96,1]):
+            bevel = .12 if t==1 else 0
+            rad=.858*r
+            z=.00555+dz+.00035*(1-t*t)-(.00010 if bevel else 0)
+            for a in (circle(n) if k else [0]):
+                v=np.array([cos(a),sin(a),0])
+                p=np.array([cx,cy,z])+t*rad*v
+                normal=unit(Z+v*(.0007*t/rad+bevel))
+                data.append(fmt([*(PANEL_CENTER+DISPLAY_BASIS@p),*(DISPLAY_BASIS@normal),
+                                 *(.5+.494*t*v[:2])]))
+            if k:
+                for i in range(n):
+                    a=offset+1+n*(k-1)+i
+                    b=offset+1+n*(k-1)+(i+1)%n
+                    idx.extend([offset,b,a] if k==1 else [a-n,b,a,a-n,b-n,b])
+    for cx,cy,w,h in [(-.179,-.055,.046,.032),(-.106,-.055,.048,.037),(.099,-.052,.051,.066)]:
+        offset=len(data)
+        for su,sv in [(-1,-1),(1,-1),(1,1),(-1,1)]:
+            pos=(cx+su*w/2,cy+sv*h/2,.00835)
+            data.append(fmt([*(PANEL_CENTER+DISPLAY_BASIS@pos),*(DISPLAY_BASIS@Z),.5+.33*su,.5+.33*sv]))
+        idx.extend(offset+i for i in (0,2,1,0,3,2))
+    lines=["I","800","OBJ","","TEXTURE cockpit_glass.png","TEXTURE_NORMAL cockpit_glass_NML.png",
+           "NORMAL_METALNESS","GLOBAL_specular 1.0","BLEND_GLASS","GLOBAL_no_shadow",
+           f"POINT_COUNTS {len(data)} 0 0 {len(idx)}",""]
+    lines.extend("VT "+row for row in data)
+    limit=(len(idx)//10)*10
+    lines.extend("IDX10 "+" ".join(map(str,idx[i:i+10])) for i in range(0,limit,10))
+    lines.extend(f"IDX {i}" for i in idx[limit:])
+    lines+=["","ATTR_LOD 0 25","ANIM_begin","ANIM_trans 0 0.08 0.48 0 0.08 0.48 0 0 none",
+            f"ANIM_rotate 1 0 0 0 -58 0 1 {CANOPY}",
+            "ANIM_trans 0 -0.08 -0.48 0 -0.08 -0.48 0 0 none",f"TRIS 0 {len(idx)}","ANIM_end",""]
+    (OUT/"cockpit_glass.obj").write_text("\n".join(lines),encoding="ascii",newline="\n")
+
+
+def rotary(x,y,r):
+    with m.local((x,y,.001)):
+        ring("steel",0,r*1.12,.0012,r*1.07,24)
+        ring("black",.0012,r*1.07,.0018,r*.99,24)
+        ring("rubber",0,r,.016,r,24)
+        ring("bezel",.0125,r*1.005,.013,r*1.01,24)
+        ring("alloy",.016,r,.018,r*.90,24)
+        disc("black",.018,r*.90,24)
+        plaque("white",(0,.56*r,.0182),.0007*X,.31*r*Y)
+        for a in circle(10):
+            p=r*np.array([cos(a),sin(a),0])
+            rod("bezel",p+.003*Z,p+.015*Z,.00065,5,False)
+
+
+def flight_computer():
+    box("black",(0,0,.0035),(.138,.214,.007))
+    plaque("ink",(0,0,.0073),X*.061,Y*.091)
+    for side in (-1,1):
+        box("steel",(.065*side,0,.008),(.009,.214,.002))
+        box("black",(.0645*side,0,.009),(.008,.214,.003))
+        box("steel",(0,.095*side,.008),(.123,.009,.002))
+        box("black",(0,.099*side,.009),(.123,.016,.003))
+        for y in (-.101,.101):
+            screw(.070*side,y,0,.003)
+            rotary(.055*side,y,.0054)
+        for x in (-.032,-.0107,.0107,.032):
+            pillow("bezel",(x,.100*side,.0108),(.0075,.0036,.002),.55,10,4)
+    box("steel",(.065,0,.0105),(.002,.032,.002))
+
+
+def toggle(x,y,ref=None,cap="bright",angle=None):
+    with m.local((x,y,.001)):
+        ring("rubber",-.0009,.0063,.0001,.0063,24)
+        ring("nickel",.0001,.0063,.0004,.0058,24)
+        ring("steel",.0004,.0058,.002,.0057,6)
+        disc("metal",.002,.0057,6)
+        disc("black",.0023,.0036,12)
+        ring("alloy",.0023,.0035,.00268,.0029,16)
+        def stalk():
+            ring("nickel",.002,.0019,.014,.0014,12)
+            ring("steel",.010,.0023,.0106,.0024,12)
+            ring(cap,.0106,.0024,.0184,.0025,14)
+            ring(cap,.0184,.0025,.019,.0019,14)
+            disc(cap,.019,.0019,14)
+        if ref:
+            with m.animate(ZERO,(X,25,-25,0,1,ref)):
+                stalk()
+        else:
+            with m.local(ZERO,rot(X,angle if angle is not None else 23 if x<0 else -23)):
+                stalk()
+
+
+def radio_digits(transponder, standby=False):
+    """Recessed decimal drums, quantized per digit at integer dataref steps."""
+    freq="com1_standby_frequency_hz_833" if standby else "com1_frequency_hz_833"
+    ref="sim/cockpit2/radios/actuators/"+("transponder_code" if transponder else freq)
+    count=4 if transponder else 6
+    y=.008 if transponder else (.002 if standby else .010)
+    m.flush()
+    m.commands.extend(["ANIM_begin","ANIM_hide 0 0 sim/cockpit2/switches/avionics_power_on"])
+    for place in range(count):
+        unit=10**place
+        x=((count-1)*.5-place)*.0056
+        if not transponder:
+            x+=.0009 if x>0 else -.0009
+        keys=[]
+        for d in range(10):
+            keys.extend([(unit*d,d*36),(unit*(d+1)-.25,d*36)])
+        keys.append((10*unit,360))
+        with m.local((x,y,-.0061)),m.animate(ZERO,(X,keys,10*unit,None,None,ref)):
+            for d in range(10):
+                with m.local(ZERO,rot(X,-36*d)):
+                    plaque("digit"+str(d),.010*Z,.00275*X,.00325*Y)
+    if not transponder:
+        plaque("ink",(0,y-.0025,.004),.00061*X,.00061*Y)
+    m.flush()
+    m.commands.append("ANIM_end")
+
+
+def radio_stack():
+    # Concave shoulders blend the main panel into the narrow radio pedestal.
+    for side in (-1,1):
+        a=np.array((.046*side,-.095,0))
+        prev=np.array((.118*side,-.095,0))
+        for v in np.linspace(0,pi/2,16)[1:]:
+            p=np.array((side*(.118-.072*sin(v)),-.167+.072*cos(v),0))
+            m.face("sill",[a,prev,p],Z)
+            m.face("pad",[prev,p,p-.059*Z,prev-.059*Z],side*X-Y)
+            prev=p
+        screw(.039*side,-.107,.0003,.0035)
+    box("pad",(0,-.195,-.031),(.092,.200,.0618))
+    plaque("stem",(0,-.195,0),.046*X,.100*Y)
+    for idx,y in enumerate([-.137,-.190]):
+        with m.local((0,y,0)):
+            pillow("black",(0,0,.001),(.036,.025,.002),.44,18,6)
+            plaque("radio"+str(idx),(0,0,.0032),.033*X,.024*Y)
+            plaque("lcd2",(0,.006,.0033),.0186*X,.0094*Y)
+            m.flush()
+            m.commands.extend(["ANIM_begin","ANIM_hide 0 0 sim/cockpit2/switches/avionics_power_on"])
+            plaque("lcd"+str(idx),(0,.006,.0035),.0186*X,.0094*Y)
+            m.flush()
+            m.commands.append("ANIM_end")
+            radio_digits(idx==1)
+            if idx==0:
+                radio_digits(False,True)
+            for side in (-1,1):
+                rotary(.020*side,-.015,.007)
+                for top in (-1,1):
+                    screw(.035*side,.022*top,0,.0029)
+    for i in range(8):
+        with m.local(((i%4-1.5)*.0187,-.232-.0336*(i//4),0)):
+            ring("steel",0,.008,.003,.007,12)
+            ring("black",.003,.007,.009,.006,12)
+            disc("fuse"+str(i),.009,.006,12)
+    with m.local((.053,-.114,0)):
+        ring("metal",0,.005,.002,.004,12)
+        disc("ink",.002,.0036,12)
+
+
+def pushbutton(x,y,label):
+    with m.local((x,y,.0072)):
+        ring("bezel",0,.0054,.002,.0052,16)
+        ring("steel",.002,.0052,.0024,.0047,16)
+        disc(label,.0024,.0047,16)
+
+
+def vario_case():
+    """Tall right-hand instrument with stacked buttons by the glass edge."""
+    with m.local((.106,-.052,0)):
+        pillow("rubber",ZERO,(.036,.041,.0052),.27,28,12)
+        box("bezel",(0,0,.003),(.070,.080,.006))
+        box("black",(-.007,0,.0061),(.054,.070,.001))
+        plaque("lcd2",(-.007,0,.0068),.0258*X,.0334*Y)
+        for side in [-1,1]:
+            rotary(.028,.034*side,.0086)
+            screw(-.032,.037*side,.0062,.0016)
+        pushbutton(.028,.011,"ack")
+        pushbutton(.028,-.011,"esc")
+        for x in [.025,.031]:
+            with m.local((x,0,.0064)):
+                disc("steel",.0002,.0024,12)
+                disc("thread",.0006,.0016,12)
+
+
+def auxiliary(x,y,kind):
+    with m.local((x,y,0)):
+        r=.034
+        for side in (-1,1):
+            for upper in (-1,1):
+                screw(.028*side,.028*upper,0,.0034)
+        ring("black",0,r,.005,r,48)
+        ring("steel",.005,r,.006,r*.963,48)
+        disc("bezel",.006,r*.963,48)
+        if kind=="heading":
+            with m.local((-.005,0,.006)):
+                disc("ink",.001,.0288,48)
+                ring("steel",.0008,.029,.0014,.0286,48)
+            for y0 in (-.012,0,.012):
+                # Keep the left edge of each button clear of the circular LCD.
+                xx=.0271 if y0==0 else .0259
+                pillow("black",(xx,y0,.007),(.0034,.005,.0016),.49,12,6)
+        else:
+            engine=kind=="engine"
+            w,h=(.046,.032) if engine else (.048,.037)
+            box("black",(0,.001,.0063),(w+.002,h+.002,.0006))
+            plaque("lcd2",(0,.001,.0068),X*w/2,Y*h/2)
+            rotary(0,-.024 if engine else -.0256,.0065)
+            if engine:
+                toggle(-.012,.021,angle=-17)
+                toggle(.012,.021,angle=-17)
+                with m.local((.013,-.022,.006)):
+                    disc("black",.0005,.004,16)
+                    disc("green",.001,.0029,16)
+            else:
+                for k in range(4):
+                    with m.local(((k-1.5)*.009,.024,.0063)):
+                        box("black",ZERO,(.006,.006,.001))
+                        box("green",.0009*Z,(.0016,.0035,.001))
+
+
+def visor(path):
+    """Glare shield in section. A rounded leading edge projects towards the pilot."""
+    arcs=[]
+    for p in path:
+        x,y,_=p
+        t=abs(x)/.221
+        lift=(1-t**2.2)**.84
+        h=.005+.022*lift
+        depth=.012+.026*lift
+        out=np.array([.011*x/.221,h,0.])
+        arcs.append([p-Z*.029+out*.17,p-Z*.010+out*.68,
+                     p+Z*(depth-.004)+out,p+Z*(depth-.001)+out*.94,
+                     p+Z*depth+out*.76,p+Z*(depth-.0008)+out*.56,
+                     p+Z*(depth-.003)+out*.42,p+.001*Z-out*.023])
+    mats=["pad","cowl","cowl","rubber","cowl","cowl","ink"]
+    for i,(a,b) in enumerate(zip(arcs,arcs[1:])):
+        for j,mat in enumerate(mats):
+            # Use continuous UV coordinates across the arch to avoid visible stripes.
+            s=i/(len(path)-1)
+            u=(i+1)/(len(path)-1)
+            m.face(mat,[a[j],b[j],b[j+1],a[j+1]],uv=[(s,0),(u,0),(u,1),(s,1)])
+    for sign,points in [(1,arcs[0]),(-1,arcs[-1])]:
+        for a,b in zip(points[1:-1],points[2:]):
+            m.face("pad",[points[0],a,b],sign*X)
+
+
+def panel():
+    with m.animate(np.array((0,.08,.48)),(X,0,-58,0,1,CANOPY)), m.local(PANEL_CENTER,DISPLAY_BASIS):
+        # A flat brow eases into a tapered shoulder and tighter lower side radius.
+        half=[]
+        for x in np.linspace(0,.221,51):
+            u=x/.221
+            y=.119-.006*u**2-.167*u**3.40
+            half.append(np.array([x,y,0]))
+        arch=list(reversed(half))+[p*np.array([-1,1,1]) for p in half[1:]]
+        path=[np.array([.221,-.095,0]),*arch,np.array([-.221,-.095,0])]
+        profile=[(-.211,.55,-.111),(-.14,.84,-.079),(-.057,.96,-.032),
+                 (-.015,1.018,-.003),(-.006,1.016,0),(.001,1.012,0),(.002,1.006,0),(.0003,.997,0)]
+        for i,p in enumerate(path):
+            q=path[(i+1)%len(path)]
+            for j in range(len(profile)-1):
+                a,b,c=profile[j]
+                d,e,f=profile[j+1]
+                pts=[b*p+Z*a+Y*c,b*q+Z*a+Y*c,e*q+Z*d+Y*f,e*p+Z*d+Y*f]
+                m.face(["cowl","cowl","pad","pad","pad","bezel","black"][j],pts)
+            m.face("cowl", [Z*(-.211)-Y*.111,.55*p-.211*Z-.111*Y,.55*q-.211*Z-.111*Y],-Z)
+            m.face("face",[ZERO,p,q],Z,[((1021+4550*v[0])/2042,(457+4550*v[1])/1018)
+                                         for v in (ZERO,p,q)])
+        visor(arch)
+        dial("ias",-.106,.022,.034)
+        dial("alt",.179,-.056,.033)
+        dial("qnh",-.053,-.119,.012)
+        auxiliary(.106,.024,"heading")
+        auxiliary(-.106,-.056,"navigation")
+        auxiliary(-.179,-.056,"engine")
+        vario_case()
+        toggle(-.107,.068,"sim/cockpit2/electrical/battery_on[0]")
+        toggle(-.091,.068)
+        toggle(.085,.069)
+        toggle(.101,.069)
+        toggle(-.153,.010,"sim/cockpit2/switches/avionics_power_on")
+        toggle(-.176,-.009,cap="blue")
+        toggle(-.160,-.009)
+        rotary(.161,-.077,.005)
+        flight_computer()
+        radio_stack()
+
+
+def cockpit_tub():
+    # Inner U section below the canopy rail. Leave room beneath the fabric
+    # for the full-throw control column and the glider's wheel housing.
+    stations = [
+        # z, sill width, sill height, floor height
+        (.415,.166,.045,-.15),(.60,.198,.070,-.190),(.75,.225,.060,-.209),
+        (.90,.244,.053,-.229),(1.00,.255,.055,-.243),(1.25,.279,.062,-.260),
+        (1.45,.293,.073,-.266),(1.65,.296,.096,-.270),(1.80,.289,.118,-.268),
+        (2.0,.269,.158,-.260),(2.12,.232,.230,-.250)]
+    for j,(z0,w0,s0,b0) in enumerate(stations[:-1]):
+        z1,w1,s1,b1=stations[j+1]
+        for hand in (-1,1):
+            def section(z,w,s,b):
+                return [np.array(p) for p in [
+                    (hand*w*1.045,s+.010,z),(hand*w,s+.010,z),(hand*w*.976,s,z),
+                    (hand*w*.97,s*.2,z),(hand*w*.84,b*.50,z),
+                    (hand*w*.56,b*.89,z),(hand*w*.39,b,z),(0,b,z)]]
+            p=section(z0,w0,s0,b0)
+            q=section(z1,w1,s1,b1)
+            for i,mat in enumerate(["sill","sill","pad","leather","pad","pad","rubber"]):
+                m.face(mat,[p[i],q[i],q[i+1],p[i+1]],Y if i<=1 or i>=5 else -hand*X)
+            rod("thread",p[2],q[2],.0012,5,False)
+            rod("steel",p[1],q[1],.0026,8,False)
+            if j in (0,len(stations)-2):
+                boundary=p if j==0 else q
+                forward=Z if j==0 else -Z
+                o=boundary[0].copy()
+                o[0]=0
+                for a,b in zip(boundary[1:],boundary[2:]):
+                    m.face("pad",[o,a,b],forward)
+    # Heel tracks and steel rudder pedals with independent movement.
+    for side in (-1,1):
+        # Pads along the cockpit sides have a stitched edge facing the pilot.
+        with m.local((side*.279,.022,1.456),rot(X,-4)):
+            pad=(.015,.032,.235)
+            pillow("leather",ZERO,pad,.57,28,16)
+            stitches(ZERO,Z,Y,-side*X,(.235,.032,.015),.57,.010,.193)
+        with m.local((side*.077,-.209,.955),rot(X,7)):
+            shoe=.115
+            pillow("rubber",(0,-.008,0),(.058,.011,shoe+.016),.40,16)
+            for k in range(6):
+                z=.034*k-.09
+                rod("steel",(-.045,.003,z),(.045,.003,z),.003,6)
+        with m.local((side*.082,-.103,.625)):
+            rod("steel",(0,-.072,-.12),(0,-.127,.256),.009)
+            with m.animate(ZERO,(None,.046*side*Z,-.046*side*Z,-1,1,CONTROLS+"yoke_heading_ratio")):
+                rod("alloy",(0,-.068,0),(0,.048,0),.011)
+                pillow("rubber",(0,.016,.008),(.047,.048,.012),.42,16)
+                for k in range(-2,4):
+                    rod("metal",(-.04,k*.013,.020),(.04,k*.013,.020),.002,6)
+
+
+def seat():
+    # A low reclined shell, dual bolsters and a separate upholstered headrest.
+    with m.local((0,-.177,1.442),rot(X,6)):
+        pillow("navy",(0,-.022,0),(.176,.042,.200),.45,32,12)
+        pillow("cloth",(0,.003,0),(.131,.024,.180),.43,26)
+        for side in (-1,1):
+            center=(.147*side,.003,0)
+            pillow("leather",center,(.033,.039,.174),.63,28,18)
+            stitches(center,Z,X,Y,(.174,.033,.039),.63,-.018*side,.146)
+    with m.local((0,.052,1.799),rot(X,31)):
+        pillow("pad",(0,0,.012),(.208,.283,.048),.45,32,12)
+        pillow("leather",(0,0,-.018),(.184,.271,.045),.47,28)
+        for row in range(-1,2):
+            pillow("cloth",(0,.147*row,-.058),(.120,.072,.019),.36,26)
+        for side in (-1,1):
+            center=(.164*side,-.005,-.044)
+            pillow("leather",center,(.046,.243,.049),.59,32,14)
+            stitches(center,Y,X,-Z,(.243,.046,.049),.59,.008*side,.20)
+            # Two articulated harness straps in front of the shoulder pads.
+            with m.local((.089*side,.038,-.084),rot(Z,-9*side)):
+                box("belt",ZERO,(.048,.447,.004))
+                for edge in (-1,1):
+                    rod("steel",(.021*edge,-.223,-.002),(.021*edge,.223,-.002),.00065,5,False)
+                box("metal",(0,.072,-.004),(.056,.04,.006))
+                box("belt",(0,.072,-.008),(.046,.026,.004))
+                box("alloy",(0,.072,-.011),(.052,.008,.005))
+                box("orange",(0,.045,-.004),(.043,.009,.003))
+                # Guide the webbing over the backrest and into the lap buckle.
+                with m.local((0,.225,0),rot(X,73)):
+                    box("belt",(0,.051,0),(.048,.104,.005))
+                with m.local((0,-.223,0),rot(X,-8)):
+                    box("belt",(0,-.029,0),(.048,.062,.005))
+                box("metal",(0,-.25,-.003),(.048,.013,.005))
+    with m.local((0,.343,1.905),rot(X,17)):
+        pillow("pad",(0,0,.018),(.107,.097,.044),.41,24)
+        pillow("leather",(0,0,-.015),(.102,.090,.042),.57,32,16)
+        for side in (-1,1):
+            stitches((0,0,-.015),Y,X,-Z,(.09,.102,.042),.57,.076*side,.057)
+        plaque("seat",(0,.022,-.057),-.071*X,.013*Y)
+    with m.local((0,-.112,1.582),rot(X,43)):
+        box("alloy",ZERO,(.147,.035,.017))
+        for side in (-1,1):
+            with m.local((.063*side,0,0),rot(Y,-side*20)):
+                box("belt",(.053*side,0,0),(.112,.045,.006))
+        rod("steel",(0,0,-.008),(0,0,-.015),.031,24)
+        rod("red",(0,0,-.015),(0,0,-.021),.022,24)
+        box("white",(0,0,-.021),(.022,.004,.001))
+
+
+def stick():
+    pivot = np.array((0,-.213,1.154))
+    pillow("black",pivot+Y*.005,(.067,.037,.072),.71)
+    with m.animate(pivot,(Z,14,-14,-1,1,CONTROLS+"yoke_roll_ratio"),
+                         (X,-12,12,-1,1,CONTROLS+"yoke_pitch_ratio")), m.local(pivot):
+        rod("steel",(0,0,0),(0,.168,.017),.013)
+        for i in range(5):
+            pillow("rubber",(0,.032+.010*i,.004),(.048-.004*i,.009,.048-.004*i),.67,14,6)
+        with m.local((0,.173,.020),rot(X,8)):
+            pillow("leather",ZERO,(.022,.057,.025),.73,30,16)
+            for side in (-1,1):
+                stitches(ZERO,Y,X,Z,(.057,.022,.025),.73,.013*side,.038,.0037)
+            for i in range(3):
+                pillow("rubber",(0,-.031+.018*i,-.017),(.018,.009,.011),.70,12,6)
+            pillow("pad",(-.005,.048,0),(.034,.025,.026),.51)
+            rod("black",(-.015,.050,.018),(-.015,.050,.028),.012)
+            rod("blue",(-.015,.050,.028),(-.015,.050,.032),.009)
+            rod("steel",(.011,.051,.018),(.011,.051,.027),.009)
+            rod("red",(.011,.051,.027),(.011,.051,.030),.006)
+            box("green",(0,.014,.025),(.019,.009,.004))
+            for k in (-1,0,1):
+                box("bezel",(.004*k,.014,.027),(.001,.008,.0006))
+
+
+def handles():
+    # Sliding airbrake, flaps and gear levers, with colored handgrips.
+    for side in (-1,1):
+        with m.local((side*.235,-.028,1.275)):
+            pillow("pad",ZERO,(.040,.035,.272),.36,24)
+            pillow("sill",(0,.024,0),(.034,.015,.266),.48,28,18)
+            if side<0:
+                levers = [
+                    ("grip_blue","brk",-.151,.127,"speedbrake_ratio"),
+                    ("grip_dark","fl",.099,.142,"flap_handle_request_ratio")]
+            else:
+                levers = [("rubber","gear",-.078,.185,"gear_handle_down")]
+            for mat,name,offset,travel,ref in levers:
+                with m.local((-.006*side,.040,offset)):
+                    box("ink",ZERO,(.013,.002,travel+.032))
+                    for edge in (-1,1):
+                        box("steel",(edge*.0064,.0009,0),(.0008,.00075,travel+.031))
+                    for end in (-1,1):
+                        with m.local((0,.0014,end*(travel/2+.010)),rot(X,-90)):
+                            screw(0,0,0,.0031)
+                    if name=="fl":
+                        for k in range(6):
+                            box("steel",(.010,.0014,travel*(k/5-.5)),(.007,.001,.002))
+                    plaque(name,(.019*side,.0015,0),Z*travel*.57,X*.007)
+                    with m.animate(ZERO,(None,ZERO,Z*travel,0,1,CONTROLS+ref)), m.local(-Z*travel/2):
+                        rod("metal",(0,-.002,0),(0,.046,0),.006)
+                        rod("rubber",(0,.002,0),(0,.006,0),.008)
+                        rod("steel",(0,.022,0),(0,.025,0),.007)
+                        rod("nickel",(0,.025,0),(0,.031,0),.0076)
+                        if name=="gear":
+                            with m.local((-.006,.049,0),rot(Y,-90)):
+                                for i in range(-2,3):
+                                    ring("rubber",.005*i-.002,.023,.005*i+.002,.023,36)
+                                    ring("black",.005*i+.002,.023,.005*i+.003,.023,36)
+                                ring("rubber",.013,.023,.015,.021,36)
+                                disc("grip_dark",.015,.021,36)
+                                ring("alloy",.015,.012,.016,.010,28)
+                                disc("metal",.016,.010,28)
+                                screw(0,0,.016,.0046)
+                                disc("rubber",-.012,.023,28,-1)
+                        else:
+                            center=(.015,.045,0)
+                            pillow(mat,center,(.033,.015,.017),.60,32,18)
+                            stitches(center,X,Y,Z,(.033,.015,.017),.60,.004,.025,.0037)
+                            box("thread",(0,.060,0),(.009,.0014,.003))
+                            for i in range(4):
+                                box("rubber",(.011+.004*i,.0597,0),(.001,.0007,.010))
+    with m.local((-.205,-.061,1.295)):
+        box("black",ZERO,(.051,.019,.189))
+        plaque("trim",(.004,.010,-.059),Z*.038,X*.007)
+        with m.animate(ZERO,(None,-.068*Z,.068*Z,-1,1,CONTROLS+"elevator_trim")):
+            pillow("green",(.012,.019,0),(.017,.014,.014),.48,12)
+    # Yellow release pull under the left side of the binnacle.
+    with m.local((-.158,.014,.988)):
+        rod("rubber",(0,0,-.320),(0,0,-.188),.012)
+        rod("steel",(0,0,-.188),(0,0,.026),.008)
+        rod("gold",(-.035,0,.028),(.035,0,.028),.011)
+        plaque("hook",(0,0,.039),X*.031,Y*.005)
+
+
+if __name__=="__main__":
+    make_materials()
+    panel()
+    cockpit_tub()
+    seat()
+    stick()
+    handles()
+    m.write()
+    glass()
+    export_screen()

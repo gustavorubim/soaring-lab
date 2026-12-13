@@ -1,0 +1,64 @@
+# SoaringLift practice display
+
+This Windows aircraft plugin is local to the JS3 and JS3 RES. Both switches
+default to off. The two integer datarefs can be set from the app.
+
+| Dataref | Effect |
+|---|---|
+| `soaringlab/lift/visible` | Set to 1 to start a new display. Set to 0 to remove all markers and disarm assistance. |
+| `soaringlab/lift/active` | Set to 1 while visible to opt in to the synthetic energy contribution. Set to 0 to keep the display and remove the contribution. |
+
+The map and flight computer can read the position of the practice cell.
+Read `soaringlab/lift/placed` first. This read-only integer becomes 1 once
+the scene marker is in place. While it is 1, the read-only doubles
+`soaringlab/lift/latitude` and `soaringlab/lift/longitude` are the cell
+centre in decimal degrees, positive north and east. The plugin calls
+[XPLMLocalToWorld](https://developer.x-plane.com/sdk/XPLMLocalToWorld/)
+on the local point used for the rings and the field. Hiding the display or
+resetting the session clears all three values. Zero is a valid geographic
+coordinate, so use the placement flag to decide when to show the marker.
+
+**Cyan dashed rings** mark one generated practice cell 800 metres along the
+current ground track, using heading when nearly stationary. The centre is
+fixed at the altitude and local horizontal position chosen when the display
+was enabled. The ring radius is 100 m. The chevrons mark the axis. Toggle
+visibility off and on to place a fresh cell. It is independent of native
+weather and persists until reset, even if the app closes.
+
+**Trail diamonds** show samples from X-Plane's total-energy variometer.
+Green is above +0.3 m/s, orange below −0.3 m/s and grey between them.
+The plugin retains 120 samples, spaced at least 0.7 simulator seconds apart.
+These measure aircraft energy, which includes the sailplane's own sink and
+any applied assistance. They cannot locate unencountered natural thermals.
+
+**Assistance is experimental.** The horizontal Gaussian has 100 m standard
+deviation, a 300 m cutoff and 2 m/s peak equivalent climb. It tapers over
+the last 75 m at each end of the marked vertical range. It approximates the
+required energy by adding a forward force of `m g w / TAS`, capped at 450 N,
+to the existing axial plugin force during each flight-loop callback. X-Plane
+clears this shared contribution every frame. There is no direct rewrite of
+position, velocity or weather. This model does not simulate a moving airmass
+or wing-level gusts. Native weather remains present.
+
+Assistance requires the matching aircraft path, display enabled, no replay,
+airborne status, height over 75 m AGL, TAS from 18 to below 65 m/s and,
+on the RES variant, reported engine power under 300 W. Pausing suspends the
+callback's work. Replay, flight reset, a large discontinuity, user aircraft
+change, disable and unload clear the active display. If the aircraft remains
+loaded and unpaused, explicitly turn off assistance before closing the app.
+
+## Rebuild and qualify
+
+Use the Visual Studio and SDK setup from [SoaringPanel](../panel/README.md).
+From the repository root, run `python aircraft/lift/assets.py` with Pillow
+to build the four [instance](https://developer.x-plane.com/sdk/XPLMInstance/)
+objects and their shared textures. Then run `aircraft\lift\build.cmd`. This
+build tests the field equations and runs the actual callbacks against a
+simulated host before compiling the x64 plugin.
+
+Live verification still needs paired passes over the same cell, with and
+without assistance, at several speeds, bank angles, loads and frame rates.
+Compare changes in total energy with the sampled field and check the
+[additive force convention](https://developer.x-plane.com/article/movingtheplane/).
+Confirm marker visibility by day and night, resets, RES power transitions
+and coexistence with other plugins. No live test is implied by the build.

@@ -1,0 +1,147 @@
+// Headless host for the real callbacks, using the SDK's actual C signatures.
+#include <XPLMDefs.h>
+#undef XPLM_API
+#define XPLM_API
+#include "plugin.cpp"
+#include <cassert>
+#include <cstdio>
+#include <map>
+
+static std::map<std::string,float> values;
+static int instances=0,objects=0,writes=0;
+static bool installed=false;
+static const char* path="C:/Sim/Aircraft/Lab/JS3.acf";
+static std::map<std::string,Ref> registered;
+static Point converted{};
+static int conversions=0;
+static double mappedLat=45.7398123456789, mappedLon=7.3688987654321;
+
+extern "C" {
+void XPLMLocalToWorld(double x,double y,double z,double* lat,double* lon,double* altitude) {
+    converted={x,y,z}; ++conversions;
+    *lat=mappedLat; *lon=mappedLon; *altitude=750;
+}
+void XPLMGetSystemPath(char* p) { strcpy_s(p,512,"C:\\Sim\\"); }
+XPLMPluginID XPLMGetMyID() {return 32;}
+void XPLMGetPluginInfo(XPLMPluginID,char*,char* p,char*,char*) {
+    strcpy_s(p,512,"C:/Sim/Aircraft/Lab/plugins/SoaringLift/win_x64/SoaringLift.xpl");
+}
+void XPLMGetNthAircraftModel(int,char* f,char* p) {
+    strcpy_s(f,256,strrchr(path,'/')+1);
+    strcpy_s(p,512,path);
+}
+XPLMObjectRef XPLMLoadObject(const char* p) {
+    assert(std::string(p).starts_with("Aircraft/Lab/plugins/SoaringLift/markers/"));
+    ++objects;
+    return &objects;
+}
+void XPLMUnloadObject(XPLMObjectRef) {--objects;}
+void XPLMDebugString(const char*) {}
+XPLMInstanceRef XPLMCreateInstance(XPLMObjectRef,const char** refs) {
+    assert(!*refs); ++instances; return &instances;
+}
+void XPLMDestroyInstance(XPLMInstanceRef) {--instances;}
+void XPLMInstanceSetPosition(XPLMInstanceRef,const XPLMDrawInfo_t* p,const float*) {
+    assert(std::isfinite(p->x) && std::isfinite(p->y) && std::isfinite(p->z));
+}
+void XPLMEnableFeature(const char*,int) {}
+XPLMDataRef XPLMFindDataRef(const char* n) { return &values[n]; }
+int XPLMGetDatai(Ref d) {return int(*static_cast<float*>(d));}
+float XPLMGetDataf(Ref d) {return *static_cast<float*>(d);}
+double XPLMGetDatad(Ref d) {return XPLMGetDataf(d);}
+int XPLMGetDatavf(Ref d,float* out,int,int) {*out=XPLMGetDataf(d);return 1;}
+void XPLMSetDataf(Ref d,float f) {assert(d==data.force);++writes;*static_cast<float*>(d)=f;}
+int XPLMCanWriteDataRef(Ref) {return 1;}
+Ref XPLMRegisterDataAccessor(const char* name,XPLMDataTypeID type,int writable,
+    XPLMGetDatai_f getInt,XPLMSetDatai_f setInt,
+    XPLMGetDataf_f,XPLMSetDataf_f,XPLMGetDatad_f getDbl,XPLMSetDatad_f setDbl,
+    XPLMGetDatavi_f,XPLMSetDatavi_f,XPLMGetDatavf_f,XPLMSetDatavf_f,
+    XPLMGetDatab_f,XPLMSetDatab_f,void* flag,void* writer) {
+    assert(registered.emplace(name,flag).second);
+    if (writable) {
+        assert(type==xplmType_Int && getInt==readSwitch && setInt==writeSwitch && flag==writer);
+    } else {
+        assert(!setInt && !setDbl && !writer);
+        if (type==xplmType_Int) assert(getInt==readSwitch && flag==&placed);
+        else assert(type==xplmType_Double && getDbl==readDegrees);
+    }
+    return flag;
+}
+void XPLMUnregisterDataAccessor(Ref ref) {
+    assert(std::erase_if(registered,[ref](const auto& record){return record.second==ref;})==1);
+}
+void XPLMRegisterFlightLoopCallback(XPLMFlightLoop_f,float,void*) {installed=true;}
+void XPLMUnregisterFlightLoopCallback(XPLMFlightLoop_f,void*) {installed=false;}
+}
+
+int main(){
+    auto set=[](Ref d,float value){*static_cast<float*>(d)=value;};
+    auto step=[] {tick(0,0,0,nullptr);};
+    char a[256],b[256],c[256];
+    assert(XPluginStart(a,b,c) && XPluginEnable() && installed && objects==4);
+    assert(registered.size()==5);
+    assert(registered.at("soaringlab/lift/placed")==placedRef);
+    assert(registered.at("soaringlab/lift/latitude")==latRef);
+    assert(registered.at("soaringlab/lift/longitude")==lonRef);
+    auto unavailable=[] {
+        assert(!readSwitch(placedRef) && !readDegrees(latRef) && !readDegrees(lonRef));
+    };
+    step();
+    unavailable();
+    assert(!visible && !active && instances==0);
+    writeSwitch(activeRef,1);
+    assert(!active);
+    writeSwitch(showRef,1);
+    unavailable();
+    step();
+    assert(instances==1 && center.z==-800 && !active);
+    assert(readSwitch(placedRef) && readDegrees(latRef)==mappedLat && readDegrees(lonRef)==mappedLon);
+    assert(separation(converted,center)==0);
+    set(data.kg,400); set(data.airspeed,30); set(data.altitude,250);
+    for(int i=1;i<=135;i++) {
+        // Start at the origin, pass the cell and return to its centre.
+        set(data.seconds,float(i)); set(data.pz,i<=81 ? -30.f*i : -800.f-(135-i)*30.f);
+        step();
+        if(i<=6) assert(instances==1);
+    }
+    assert(writes==0 && instances==121);
+    assert(conversions==1 && readDegrees(latRef)==mappedLat && readDegrees(lonRef)==mappedLon);
+    writeSwitch(activeRef,1);
+    set(data.force,50);
+    step();
+    assert(writes==1 && std::abs(XPLMGetDataf(data.force)-(50-400*9.80665*2/30))<.001);
+    set(data.paused,1); step(); assert(writes==1);
+    set(data.paused,0);set(data.ground,1);step(); assert(!active && writes==1);
+    set(data.ground,0);set(data.replay,1);step();assert(!visible && instances==0);
+    unavailable();
+    set(data.replay,0);path="Aircraft/Lab/JS3_RES.acf";
+    writeSwitch(showRef,1);writeSwitch(activeRef,1);set(data.power,1200);step();
+    assert(visible && !active && instances==1);
+    writeSwitch(activeRef,1);path="C:/Sim/Aircraft/Other/JS3.acf";step();
+    assert(!visible && !active && !instances && writes==1);
+    path="Aircraft/Lab/JS3.acf"; writeSwitch(showRef,1);step();
+    XPluginReceiveMessage(XPLM_PLUGIN_XPLANE,XPLM_MSG_PLANE_UNLOADED,nullptr);
+    assert(!instances && !visible && !active);
+    unavailable();
+    mappedLat=0; mappedLon=-135.753122999999;
+    writeSwitch(showRef,1);step();
+    assert(readSwitch(placedRef) && readDegrees(latRef)==0 && readDegrees(lonRef)==mappedLon);
+    writeSwitch(showRef,0);unavailable();
+    mappedLat=-27.6543216789; mappedLon=0;
+    writeSwitch(showRef,1);step();
+    assert(instances==1 && readSwitch(placedRef) && readDegrees(latRef)==mappedLat && !readDegrees(lonRef));
+    writeSwitch(showRef,0);step();unavailable();
+    mappedLat=NAN;
+    writeSwitch(showRef,1);step();unavailable();
+    assert(!instances && !visible);
+    mappedLat=20;
+    writeSwitch(showRef,1);step();
+    XPluginDisable();
+    unavailable();
+    assert(!installed && !objects && !instances);
+    writeSwitch(showRef,1); assert(!visible);
+    assert(XPluginEnable());writeSwitch(showRef,1);step();assert(instances==1);
+    XPluginStop();
+    assert(!installed && !objects && !instances && registered.empty());
+    puts("Lifecycle, paths, read-only placement, coordinates, force, aircraft isolation and cleanup passed");
+}

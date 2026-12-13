@@ -1,0 +1,211 @@
+import { app, BrowserWindow, ipcMain, shell, dialog } from 'electron'
+import { readFile, mkdir, writeFile, cp, stat } from 'node:fs/promises'
+import { join } from 'node:path'
+import { startEngine,defaultXCSoar,localXCSoar,pythonExecutable } from './engine'
+import * as sim from './simulator'
+import { selected, registerUpdates } from './updates'
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { createInterface } from 'node:readline'
+
+const smoke = process.argv.includes('--check-replay')
+const report = join(app.getPath('temp'), 'SoaringLab-review-' + process.pid)
+if (smoke) {
+  app.setPath('userData', join(report, 'profile'))
+  app.commandLine.appendSwitch('enable-unsafe-swiftshader')
+}
+const root = app.isPackaged ? process.resourcesPath : app.getAppPath()
+if (!smoke && !app.requestSingleInstanceLock()) app.exit(0)
+const aircraft = join(root, 'aircraft', 'JS3')
+let engine: ReturnType<typeof startEngine> | undefined
+let computer: ChildProcessWithoutNullStreams | undefined
+let status = 'Open XCSoar'
+function openComputer(executable?:string) {
+  if (computer) return
+  const xcsoar = executable ?? selected() ?? defaultXCSoar(root,app.isPackaged)
+  if(!xcsoar){status='Select XCSoar in Flight lab';return}
+  const child = spawn(
+    pythonExecutable(root,app.isPackaged),
+    [
+      '-I',
+      '-u',
+      join(root, 'engine', 'xcsoar.py'),
+      xcsoar,
+    ],
+    { windowsHide: true },
+  )
+  computer = child
+  child.stdin.on('error', () => {})
+  status = 'Starting…'
+  createInterface({ input: child.stdout }).on('line', (line) => {
+    status = line
+  })
+  child.on('error', (err) => console.error(err.message))
+  child.stderr.on('data', (chunk) => console.error(String(chunk)))
+  child.on('close', (code) => {
+    computer = undefined
+    status = code ? 'Retry XCSoar' : 'Open XCSoar'
+  })
+}
+app.on('window-all-closed', () => app.quit())
+app.on('before-quit', (event) => {
+  if (!engine) return
+  event.preventDefault()
+  const server = engine
+  engine = undefined
+  const stopped = computer
+    ? new Promise<void>((resolve) => {
+        computer?.once('close', () => resolve())
+        computer?.stdin.end('quit\n')
+      })
+    : Promise.resolve()
+  void Promise.all([server.stop(), stopped]).finally(() => app.quit())
+})
+
+async function review(win: BrowserWindow) {
+  await mkdir(report, { recursive: true })
+  console.log('Review folder:', report)
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+  async function check(selector: string, click = false) {
+    for (let i = 0; i < 150; i++) {
+      const el = JSON.stringify(selector)
+      if (await win.webContents.executeJavaScript('!!document.querySelector(' + el + ')')) {
+        if (click) await win.webContents.executeJavaScript('document.querySelector(' + el + ').click()')
+        await wait(350)
+        return
+      }
+      await wait(150)
+    }
+    throw new Error('Timeout waiting for ' + selector)
+  }
+  async function shot(view: string) {
+    const frame = await win.webContents.capturePage()
+    await writeFile(join(report, view + '.png'), frame.toPNG())
+  }
+  try {
+    await check('[data-rendered="true"]')
+    await shot('hangar')
+    await check('#updates',true)
+    await check('.updateActions')
+    await shot('updates')
+    await check('.close',true)
+    await check('#cockpit', true)
+    await check('[data-view="cockpit"]')
+    await shot('cockpit')
+    await check('#lab',true)
+    await check('.telemetry')
+    await wait(2000)
+    await shot('lab')
+    await check('#replay', true)
+    await check('#play', true)
+    await check('[data-running="true"]')
+    await wait(2300)
+    await check('[data-progress="true"]')
+    await shot('replay')
+    await writeFile(join(report, 'result.json'), JSON.stringify({ status: 'ok', engine: engine?.pid }))
+    console.log('PASS', report)
+  } catch (error) {
+    await shot('failure')
+    console.error(error)
+    await writeFile(join(report, 'failure.txt'), String(error))
+  } finally {
+    win.close()
+  }
+}
+
+app.whenReady().then(async () => {
+  engine = startEngine(root, app.isPackaged)
+  registerUpdates(root,()=>!!computer)
+  ipcMain.handle('status',()=>sim.status())
+  ipcMain.handle('controls',(_,action)=>sim.controls(action))
+  ipcMain.handle('assist',(_,mode)=>sim.assist(mode))
+  ipcMain.handle('launch',async (_,settings)=>{
+    const {response}=await dialog.showMessageBox({type:'question',message:'Replace the current X-Plane flight?',
+      detail:'The selected aircraft, start location and weather will load immediately.',buttons:['Cancel','Start flight'],defaultId:0,cancelId:0})
+    if(response!==1)return false
+    await sim.launch(settings)
+    return true
+  })
+  ipcMain.handle('custom',async ()=>{
+    if(computer) return 'Close XCSoar before switching builds.'
+    const choice=await dialog.showOpenDialog({title:'Run a trusted local XCSoar build',properties:['openFile'],filters:process.platform==='win32'?[{name:'XCSoar.exe',extensions:['exe']}]:undefined})
+    if(choice.canceled)return ''
+    const path=localXCSoar(choice.filePaths[0])
+    if(!path)return 'Select the local XCSoar executable or application.'
+    if(computer)return 'Close XCSoar first.'
+    openComputer(path)
+    return 'Launching '+path
+  })
+  ipcMain.handle('xcsoar', (_, launch) => {
+    if (launch === true) openComputer()
+    return status
+  })
+  ipcMain.handle('replay', () => engine?.flight)
+  ipcMain.handle('model', () =>
+    Promise.all(
+      ['exterior', 'cockpit', 'exterior_glass', 'res'].map(async (name) => {
+        const path = join(aircraft, 'objects', name)
+        return { name, obj: await readFile(path + '.obj', 'utf8'), texture: await readFile(path + '.png') }
+      }),
+    ),
+  )
+  ipcMain.handle('reveal', () => shell.openPath(aircraft))
+  ipcMain.handle('export', async () => {
+    const pick = await dialog.showOpenDialog({
+      title: 'Choose a parent folder for a new JS3 folder',
+      properties: ['openDirectory', 'createDirectory'],
+    })
+    if (pick.canceled) return ''
+    const destination = join(pick.filePaths[0], 'JS3')
+    const exists = await stat(destination).catch((err) => {
+      if (err.code !== 'ENOENT') throw err
+    })
+    if (exists) throw new Error('A JS3 folder already exists. Choose an empty location.')
+    await cp(aircraft, destination, { recursive: true, force: false, errorOnExist: true })
+    return destination
+  })
+  const win = new BrowserWindow({
+    width: 1360,
+    height: 850,
+    minWidth: 960,
+    minHeight: 650,
+    backgroundColor: '#0c1521',
+    show: !smoke,
+    autoHideMenuBar: true,
+    title: 'Soaring Lab',
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      backgroundThrottling: !smoke,
+    },
+  })
+  app.on('second-instance', () => {
+    win.restore()
+    win.focus()
+  })
+  win.on('close', (event) => {
+    if (
+      computer &&
+      dialog.showMessageBoxSync(win, {
+        type: 'question',
+        title: 'Close Soaring Lab?',
+        message: 'XCSoar is still open.',
+        detail:
+          'Close the XCSoar window first to save changes to your simulation profile, or end both programs now.',
+        buttons: ['Keep open', 'End both'],
+        defaultId: 0,
+        cancelId: 0,
+      }) === 0
+    )
+      event.preventDefault()
+  })
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', (event) => event.preventDefault())
+  if (smoke) win.webContents.on('console-message', (message) => console.log(message.message))
+  if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL)
+    await win.loadURL(process.env.ELECTRON_RENDERER_URL)
+  else await win.loadFile(join(__dirname, '../renderer/index.html'))
+  if (smoke) await review(win)
+  else if (process.argv.includes('--xcsoar')) openComputer()
+})

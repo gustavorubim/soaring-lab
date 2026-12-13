@@ -1,0 +1,34 @@
+{
+  "name": "soaring-lab",
+  "productName": "Soaring Lab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Soaring Lab • JS3 for X-Plane 12",
+  "author": "Soaring Lab",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "check": "tsc --noEmit && python -m unittest discover -s tests && python aircraft/flight/build.py --check && python aircraft/flight/test_model.py && python aircraft/flight/test_polar.py && python aircraft/cockpit/test_cockpit.py && node --test aircraft/flight/record.test.mjs",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "smoke": "node scripts/smoke.mjs",
+    "pack": "npm run check && npm run build && node scripts/package.mjs && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "electron": "45.3.3",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "~5.9.0",
+    "vite": "8.3.8",
+    "three": "0.187.0",
+    "@types/three": "^0.185.0",
+    "lucide-react": "latest",
+    "@fontsource-variable/inter": "latest"
+  }
+}

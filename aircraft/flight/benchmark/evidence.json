@@ -1,0 +1,84 @@
+{
+  "reference": "https://github.com/XCSoar/XCSoar/blob/v7.46.1/src/Polar/PolarStore.cpp",
+  "local_source_sha256": {
+    "JS3": {
+      "JS3.acf": "e53def54167a1da37de063621ebfdbde9071fab34493bd11bd3ef22ddebddf0d",
+      "SL-13.afl": "3946cd18df4babadab2f44cd171e57e375c69fc76459da0726af0ad6e5b52ce6",
+      "SL-10.afl": "83864d547657ae00b196144244aa75e2f7d615050f41c16edbac4d31322d55b7"
+    },
+    "ASK21": {
+      "ASK21.acf": "d427778664b92b3c6406ffe837c89f605472dbfa357730bfcc7d44461a13d745",
+      "ASK21 custom.afl": "ea09ecb74a8c3c29a2decfed75c840fce73ae1a6e68032bb5664fd862c8235e9",
+      "NACA 0012 (symmetrical).afl": "60de6fdecba9b81c9f9144211f26fd0a2503992b171a2dde7f37b364e53e43e2",
+      "NACA 0009 (symmetrical).afl": "01a10129b6de0e3fc8c61939ce0dd23f2ed1a0ade7b23303fb7e8fe3d7ce0d45",
+      "NACA 64(2)-015_3m.afl": "10ba8187a1375b2d77d096675747314b21f5015a03039bbfef5a28b68525ba8b"
+    }
+  },
+  "flights": [
+    {
+      "file": "js3-high-wing.json",
+      "sha256": "31253ebfa4caa9b29212b3771ef1d8056bcad89f77b46ff27218066fa625e183",
+      "recorded_acf_sha256": null,
+      "model": "JS3",
+      "start_s": 22.183453,
+      "duration_s": 46.231151,
+      "mass_kg": 398.0001,
+      "equivalent_kmh": 106.75200952382589,
+      "measured_te_mps": 0.6049360478927716,
+      "density_factor": 0.9023973772130531,
+      "equivalent_sink_mps": 0.5458926344205947,
+      "reference_mps": 0.5682040260716043,
+      "residual_mps": -0.022311391651009593,
+      "residual_pct": -3.9266514539265107
+    },
+    {
+      "file": "js3-speed-130.json",
+      "sha256": "0b13823d6191c4158b63a4fab0646f295898e39109820c96680397cbe411291c",
+      "recorded_acf_sha256": null,
+      "model": "JS3",
+      "start_s": 3.1550112,
+      "duration_s": 59.117533800000004,
+      "mass_kg": 398.0001,
+      "equivalent_kmh": 130.31749396901589,
+      "measured_te_mps": 0.8471106417669865,
+      "density_factor": 0.903419439390615,
+      "equivalent_sink_mps": 0.7652961249442317,
+      "reference_mps": 0.7230290730149194,
+      "residual_mps": 0.04226705192931235,
+      "residual_pct": 5.845830203350655
+    },
+    {
+      "file": "js3-speed-154.json",
+      "sha256": "6e3a9971079e8c165ad612098a64a0d5b8ef8e2fe274d96c97df231e65544684",
+      "recorded_acf_sha256": null,
+      "model": "JS3",
+      "start_s": 3.5277863,
+      "duration_s": 70.7332997,
+      "mass_kg": 398.0001,
+      "equivalent_kmh": 153.55163775996948,
+      "measured_te_mps": 1.2668191702500986,
+      "density_factor": 0.903805739807042,
+      "equivalent_sink_mps": 1.144958293530661,
+      "reference_mps": 1.0146162906478595,
+      "residual_mps": 0.1303420028828015,
+      "residual_pct": 12.846433088470777
+    },
+    {
+      "file": "ask21-glide.json",
+      "sha256": "e3061e9c43f7e848dccd6831c471ec59ffdfbbd8be87c1ebb33761e5042b84d2",
+      "recorded_acf_sha256": null,
+      "model": "ASK21",
+      "start_s": 3.4828014,
+      "duration_s": 83.0021986,
+      "mass_kg": 468.00006,
+      "equivalent_kmh": 126.70062556711528,
+      "measured_te_mps": 1.437298296990869,
+      "density_factor": 0.9038046730549876,
+      "equivalent_sink_mps": 1.2990368341227334,
+      "reference_mps": 1.3756105962997394,
+      "residual_mps": -0.07657376217700596,
+      "residual_pct": -5.566528956885186
+    }
+  ],
+  "excluded": []
+}

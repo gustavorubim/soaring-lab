@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.xpl binary
+*.ico binary
+*.png binary
+# Ship generated aircraft files byte-for-byte, including OBJ8 text assets.
+aircraft/JS3/** -text
+docs/*.json -text

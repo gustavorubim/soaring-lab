@@ -1,0 +1,166 @@
+"""Generate the custom simulator DCU LCD and four interactive hit areas."""
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFont
+from math import radians, cos, sin
+root = Path(__file__).resolve().parents[1] / 'JS3'
+base = (root.parent/'cockpit/surface.obj').read_text()
+base = base.replace('TEXTURE JS3_cockpit_texture.png','TEXTURE RES_DCU.png\nTEXTURE_LIT RES_DCU_LIT.png')
+verts, indices, commands = [], [], []
+atlas=Image.new('RGB',(4096,4096),'#071521')
+draw=ImageDraw.Draw(atlas)
+font=ImageFont.truetype('C:/Windows/Fonts/consolab.ttf',44)
+def label(i,text,color):
+    x,y=(i%6)*340,(i//6)*80
+    draw.text((x+169,y+40),text,fill=color,font=font,anchor='mm')
+    return (x+2,y+2,x+336,y+77)
+def quad(x,y,z,w,h,box):
+    l,t,r,b=box
+    k=len(verts)+4
+    a=radians(18)
+    for u,v,dx,dy in [(l,b,-1,-1),(r,b,1,-1),(r,t,1,1),(l,t,-1,1)]:
+        xx=x+w*.5*dx
+        yy=y+h*.5*dy
+        zz=z-.009
+        pos=(xx,.185+cos(a)*yy+sin(a)*zz,1.009-sin(a)*yy+cos(a)*zz)
+        verts.append('VT '+' '.join(f'{q:.8f}' for q in (*pos,0,sin(a),cos(a),u/4096,1-v/4096)))
+    commands.append(f'TRIS {len(indices)+6} 6')
+    indices.extend([k,k+2,k+1,k,k+3,k+2])
+
+ref='soaringlab/res/'
+def row(n,field,choices,start,step,color):
+    for i,text in enumerate(choices):
+        lo=-1 if not i else (i-.5)*step
+        hi=99999 if i==len(choices)-1 else (i+.5)*step
+        # OBJ8 drawing starts enabled. A show alone draws every LCD value.
+        commands.extend(['ANIM_begin',f'ANIM_hide -100000 {lo-.00001} {ref}{field}',
+                        f'ANIM_hide {hi} 100000 {ref}{field}'])
+        quad(-.179,-.04375-n*.0075,.00785,.044,.0075,label(start+i,text,color))
+        commands.append('ANIM_end')
+
+commands.extend(['ANIM_begin','ANIM_hide -1 0.5 '+ref+'status'])
+row(0,'status',['OFF','SELF TEST','STANDBY','EXTENDING','READY','MOTOR','RETRACTING','SET IDLE'],0,1,'#ffcc57')
+row(1,'battery_percent',[f'HV   {x:3d} %' for x in range(0,101,5)],8,5,'#67f3bf')
+row(2,'rpm',[f'RPM   {x*100:4d}' for x in range(51)],29,100,'#e9f5ff')
+row(3,'kw',[f'MOT  {x:2d} kW' for x in range(51)],80,1,'#8dd6fc')
+commands.extend(['ANIM_end','ATTR_draw_disable'])
+for x,y,w,h,name,tip in [
+    (-.191,-.035,.018,.017,ref+'master','RES master power'),
+    (-.167,-.035,.018,.017,ref+'pylon','Extend or retract pylon at idle'),
+    (-.185,-.080,.012,.015,'sim/engines/throttle_down','Decrease power'),
+    (-.173,-.080,.012,.015,'sim/engines/throttle_up','Increase power')]:
+    commands.append('ATTR_manip_command hand '+name+' '+tip)
+    quad(x,y,.026,w,h,(0,0,1,1))
+commands.extend(['ATTR_manip_none','ATTR_draw_enable'])
+def export(name):
+    obj=base.replace('POINT_COUNTS 4 0 0 6',f'POINT_COUNTS {len(verts)+4} 0 0 {len(indices)+6}')
+    obj=obj.replace('IDX 0','\n'.join(verts)+'\nIDX 0',1)
+    obj=obj.replace('ANIM_begin','\n'.join('IDX '+str(i) for i in indices)+'\n\nANIM_begin',1)
+    obj=obj.replace('ATTR_no_cockpit\nANIM_end','ATTR_no_cockpit\n'+'\n'.join(commands)+'\nANIM_end')
+    assert obj.count('ANIM_begin')==obj.count('ANIM_end')
+    (root/name).write_text(obj,encoding='ascii',newline='\n')
+
+def text(x,y,s,h,color='#eef7ff'):
+    draw.text((x,y),s,fill=color,font=ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf',h),anchor='mm')
+
+# The digit artwork shares one atlas. One glyph per column is enabled by
+# the read-only flight computer datarefs, including plus and minus.
+for n,c in enumerate('0123456789+-'):
+    text(100*n+50,2125,c,128)
+def number(x,y,fields,h,spacing=None):
+    w=h*.65
+    for i,f in enumerate(fields):
+        xx=x+(i-(len(fields)-1)*.5)*(spacing or w)
+        for n in (range(10,12) if f==13 else range(10)):
+            key=f'soaringlab/panel/digits[{f}]'
+            commands.extend(['ANIM_begin',f'ANIM_hide -2 {n-.5} {key}',f'ANIM_hide {n+.5} 15 {key}'])
+            quad(xx,y,.00812,w,h,(100*n+3,2051,100*n+97,2199))
+            commands.append('ANIM_end')
+
+def lcd(cx,cy,diam,tx,ty,radius):
+    start=len(indices)
+    a=radians(18)
+    for j in range(65):
+        t=2*3.14159265*(j-1)/64
+        u,v=(cos(t),sin(t)) if j else (0,0)
+        yy=cy+v*diam/2
+        pos=(cx+u*diam/2,.185+cos(a)*yy-sin(a)*.0012,1.009-sin(a)*yy-cos(a)*.0012)
+        verts.append('VT '+' '.join(f'{q:.8f}' for q in (*pos,0,sin(a),cos(a),(tx+u*radius)/4096,1-(ty-v*radius)/4096)))
+    k=len(verts)+4-65
+    for j in range(64):
+        indices.extend((k,k+(j+1)%64+1,k+j+1))
+    commands.append(f'TRIS {start+6} 192')
+
+def instruments():
+    commands.extend(['ANIM_begin','ANIM_hide 0 0 sim/cockpit2/switches/avionics_power_on'])
+    # Circular blue total-energy indicator. Inner numbers are live.
+    x,y,r=2570,540,495
+    draw.ellipse((x-r,y-r,x+r,y+r),'#e1edff',outline='#193557',width=12)
+    draw.ellipse((x-359,y-359,x+359,y+359),'#214894')
+    for i in range(-25,26):
+        t=radians(5.25*i)
+        co,si=cos(t),sin(t)
+        draw.line([(x-co*477,y-si*477),(x-co*(437 if i%5==0 else 460),y-si*(437 if i%5==0 else 460))],'#152445',width=6)
+        if i%5==0:text(x-co*403,y-si*403,str(abs(i//5)),55,'#162e55')
+    text(x,y-233,'TE   m/s',56,'#c8f3ff')
+    text(x,y+33,'ALT   m',53,'#b4f1ff')
+    draw.ellipse((x+43,y-99,x+70,y-72),'white')
+    lcd(.101,.024,.0556,x,y,r)
+    number(.0975,.0309,[13,14],.0106)
+    number(.1080,.0309,[15],.0106)
+    number(.101,.0156,[0,1,2,3],.0104)
+    # A small scale marker sweeps along the left and top rim.
+    for n in range(-10,11):
+        t=radians(n*13.125)
+        commands.extend(['ANIM_begin',f'ANIM_hide -99999 {(n-.5)*.5/.00508} sim/cockpit2/gauges/indicators/total_energy_fpm' if n>-10 else 'ANIM_hide -99999 -99000 sim/cockpit2/gauges/indicators/total_energy_fpm',
+                         f'ANIM_hide {(n+.5)*.5/.00508} 99999 sim/cockpit2/gauges/indicators/total_energy_fpm' if n<10 else 'ANIM_hide 99000 99999 sim/cockpit2/gauges/indicators/total_energy_fpm'])
+        quad(.101-.025*cos(t),.024+.025*sin(t),.0081,.003,.003,(3900,101,3990,180))
+        commands.append('ANIM_end')
+    # Tall violet supplementary speed, heading and local clock display.
+    draw.rectangle((2090,1170,2840,2140),'#171a3c')
+    draw.arc((2140,1230,3350,2090),106,253,'#aca3fe',width=83)
+    for n in range(27):
+        t=radians(-63+n*126/26)
+        draw.line([(2745-cos(t)*600,1660+sin(t)*425),(2745-cos(t)*(555 if n%5==0 else 575),1660+sin(t)*(390 if n%5==0 else 412))],'#51498a',width=6)
+    for yy,label_ in [(1266,'IAS   km/h'),(1540,'MAG   deg'),(1823,'LOCAL')]:
+        text(2548,yy,label_,58,'#b4b9fe')
+    for yy in (1945,1995):draw.ellipse((2528,yy,2547,yy+19),'white')
+    quad(.099,-.052,.0078,.051,.066,(2090,1170,2840,2140))
+    number(.104,-.034,[4,5,6],.013)
+    number(.104,-.0529,[10,11,12],.013)
+    number(.0965,-.0736,[16,17],.0104)
+    number(.112,-.0736,[18,19],.0104)
+    # Compact navigation repeater with a heading rose and groundspeed.
+    draw.rectangle((3000,1200,3960,1940),'#102134')
+    draw.ellipse((3020,1330,3550,1860),'#bbe4f5',outline='#78bad5',width=16)
+    for i in range(36):
+        t=radians(i*10)
+        draw.line([(3285+sin(t)*245,1595-cos(t)*245),(3285+sin(t)*220,1595-cos(t)*220)],'#243f61',width=6)
+    text(3285,1260,'HEADING',49,'#c6edf8')
+    text(3740,1320,'GS',66,'#8af8da')
+    text(3740,1775,'km/h',54,'#9ce3eb')
+    draw.rectangle((3900,101,3990,180),'#ff6026')
+    quad(-.106,-.055,.0078,.048,.037,(3000,1200,3960,1940))
+    number(-.093,-.0535,[7,8,9],.010)
+    number(-.1157,-.0568,[10,11,12],.0085)
+    for n in range(36):
+        t=radians(10*n)
+        key='sim/flightmodel/position/mag_psi'
+        commands.extend(['ANIM_begin',f'ANIM_hide -5 {10*n} {key}',f'ANIM_hide {10*n+10} 365 {key}'])
+        quad(-.11575+.0109*sin(t),-.05675+.0109*cos(t),.0081,.0026,.0026,(3900,101,3990,180))
+        commands.append('ANIM_end')
+    commands.append('ANIM_end')
+
+instruments()
+export('JS3_RES_cockpit.obj')
+verts.clear()
+indices.clear()
+commands.clear()
+instruments()
+commands.extend(['ANIM_begin','ANIM_hide 0 0 sim/cockpit2/switches/avionics_power_on'])
+text(3450,2290,'IAS   km/h',82,'#85f2e4')
+quad(-.179,-.055,.0078,.044,.030,(3000,2200,3900,2814))
+number(-.179,-.059,[4,5,6],.018)
+commands.append('ANIM_end')
+export('JS3_cockpit.obj')
+atlas.save(root/'RES_DCU.png')
+atlas.point(lambda i:i*.84).save(root/'RES_DCU_LIT.png')

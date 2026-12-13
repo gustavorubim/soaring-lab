@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "first-climb",
+  "name": "First climb",
+  "frame": "local_m",
+  "recording": "reference.json",
+  "timebase": "simulation_seconds",
+  "start": 0,
+  "end": 900
+}

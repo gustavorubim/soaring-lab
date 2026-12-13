@@ -1,0 +1,63 @@
+appId: com.soaringlab.desktop
+productName: Soaring Lab
+directories:
+  output: dist
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: engine
+    to: engine
+    filter: ["*.py", "*.json"]
+  - from: aircraft/JS3
+    to: aircraft/JS3
+    filter: ["**/*.acf","**/*.afl","**/*.obj","**/*.png","!plugins/**"]
+  - from: build/aircraft.json
+    to: aircraft/manifest.json
+  - from: build/THIRD_PARTY.txt
+    to: THIRD_PARTY.txt
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: Soaring-Lab-${version}-x64-Setup.${ext}
+  extraResources:
+    - from: build/runtime-pack
+      to: runtime
+    - from: aircraft/JS3/plugins
+      to: aircraft/JS3/plugins
+      filter: ["**/*.xpl","**/*.obj","**/*.png"]
+    - from: build/xcsoar-pack
+      to: xcsoar
+    - from: build/xcsoar-source.zip
+      to: xcsoar/source-7.46.1.zip
+    - from: vendor/xcsoar
+      to: xcsoar
+mac:
+  category: public.app-category.simulation-games
+  target:
+    - target: zip
+      arch: [arm64]
+  artifactName: Soaring-Lab-${version}-mac-${arch}.${ext}
+  identity: "-"
+  hardenedRuntime: false
+  notarize: false
+linux:
+  category: Game
+  executableName: soaring-lab
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: tar.gz
+      arch: [x64]
+  artifactName: Soaring-Lab-${version}-linux-x64.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  runAfterFinish: false
