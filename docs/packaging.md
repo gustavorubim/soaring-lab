@@ -8,7 +8,7 @@ npm run pack
 node scripts/smoke.mjs --packaged
 ```
 
-The pack command checks TypeScript, Python and Node tests, both JS3 flight models and the generated aircraft assets. It builds the app, creates a SHA-256 aircraft manifest and writes packages under `dist/`. Set `SOARING_LAB_REPOSITORY` to the GitHub owner and repository separated by a slash before building to configure release checks. GitHub Actions supplies this automatically.
+The pack command checks TypeScript, Python and Node tests, both JS3 flight models and the generated aircraft assets. It builds the app, creates a SHA-256 aircraft manifest and writes packages under `dist/`. The local release check defaults to `gustavorubim/soaring-lab`. Set `SOARING_LAB_REPOSITORY` to override this. GitHub Actions supplies the current repository automatically.
 
 | Platform | Package | Runtime |
 | --- | --- | --- |
@@ -20,8 +20,8 @@ Both aircraft models ship on all three platforms. The live cockpit XCSoar screen
 
 ## Verification and releases
 
-On headless Linux use `xvfb-run -a node scripts/smoke.mjs --packaged`. Smoke tests inspect the unpacked application, check each aircraft file against its digest, open the hangar and cockpit, step through replay, and check that the engine exits. See `build/review/` for screenshots. On Windows, `python scripts/verify-release.py` also compares the bundled runtime files byte for byte to the pinned archives.
+On headless Linux use `xvfb-run -a node scripts/smoke.mjs --packaged`. Smoke tests inspect the unpacked application, check each aircraft file against its digest, install and restore the aircraft in a disposable simulator folder, open the hangar and cockpit, step through replay, and check that the engine exits. Add `--software-preview` after `--packaged` to exercise the CPU renderer. See `build/review/` for screenshots. On Windows, `python scripts/verify-release.py` also compares the bundled runtime files byte for byte to the pinned archives.
 
 The XCSoar tests exercise real loopback TCP output using synthetic simulator replies, profile isolation, checksums, thermal waypoint handling and update staging. They run without X-Plane. A live simulator flight and an actual XCSoar window remain separate integration checks.
 
-The [desktop workflow](../.github/workflows/desktop.yml) builds on pushes, pull requests and manual dispatch. Each runner uploads its packages and review images separately. A protected tag matching `v` followed by the version in `package.json` also stages a GitHub release draft with all four packages and `SHA256SUMS` after all three builds pass. Configure a tag ruleset for `v*` to enable this step. Publication requires maintainer review and a manual release.
+The [desktop workflow](../.github/workflows/desktop.yml) builds on pushes, pull requests and manual dispatch. Each runner uploads its packages and review images separately. Windows also runs `python scripts/aircraft-archive.py` to create and verify the standalone JS3 ZIP. A protected tag matching `v` followed by the version in `package.json` stages a GitHub release draft with all four desktop packages, the aircraft ZIP and `SHA256SUMS` after all three builds pass. Configure a tag ruleset for `v*` to enable this step. Publication requires maintainer review and a manual release.

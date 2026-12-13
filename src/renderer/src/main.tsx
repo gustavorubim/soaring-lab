@@ -16,7 +16,6 @@ import {
   SkipBack,
   X,
   BookOpen,
-  ChevronRight,
   PlaneTakeoff,
   RefreshCw,
 } from 'lucide-react'
@@ -90,11 +89,11 @@ function Hangar() {
   const [full, setFull] = useState(false)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
-  async function exportAircraft() {
+  async function manageAircraft(exportOnly=false) {
     setBusy(true)
     try {
-      const dir = await window.lab.exportAircraft()
-      if (dir) setNote('Aircraft copied to ' + dir)
+      const result = exportOnly ? await window.lab.exportAircraft() : await window.lab.manageAircraft()
+      if (result) setNote((exportOnly ? 'Aircraft copied to ' : '') + result)
     } catch (err) {
       setNote(String(err))
     } finally {
@@ -156,14 +155,16 @@ function Hangar() {
           <Stat label="Length" val="6.86" unit="m" />
         </div>
         <div className="actions">
-          <button className="primary" disabled={busy} onClick={exportAircraft}>
+          <button className="primary" disabled={busy} onClick={()=>manageAircraft()}>
             <ArrowDownToLine />
-            {busy ? 'Copying…' : 'Export both variants'}
+            {busy ? 'Checking aircraft…' : 'Install & manage'}
           </button>
-          <button onClick={async () => setNote(await window.lab.reveal())}>
-            <FolderOpen />
-            View aircraft files
-          </button>
+          <div className="fileActions">
+            <button disabled={busy} onClick={()=>manageAircraft(true)}>Export copy</button>
+            <button onClick={async () => setNote(await window.lab.reveal())}>
+              <FolderOpen /> Files
+            </button>
+          </div>
         </div>
       </section>
       {note && (
@@ -320,9 +321,8 @@ function App() {
             <div className="kicker">QUICK START</div>
             <h2>Fly the JS3 in X-Plane 12</h2>
             <p>
-              <b>1. Export once.</b> Close X-Plane. Choose Export aircraft and select a folder under X-Plane
-              12 <ChevronRight /> Aircraft. Skip this if the JS3 is already installed. Existing aircraft
-              folders are protected.
+              <b>1. Install both variants.</b> Close X-Plane. Choose Install &amp; manage in Hangar,
+              select your X-Plane 12 folder and confirm. Use the same button to verify or restore an installation.
             </p>
             <p>
               <b>2. Choose your launch.</b> For the JS3 RES select a runway with engines running.

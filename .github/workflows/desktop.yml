@@ -36,7 +36,7 @@ jobs:
         run: npm run pack
       - name: Verify vendored Windows runtimes
         if: runner.os == 'Windows'
-        run: python scripts/verify-release.py
+        run: python scripts/verify-release.py && python scripts/aircraft-archive.py
       - name: Check packaged resources and run replay
         if: runner.os != 'Linux'
         run: node scripts/smoke.mjs --packaged
@@ -53,6 +53,7 @@ jobs:
             dist/Soaring-Lab-*.AppImage
             dist/Soaring-Lab-*.tar.gz
             dist/Soaring-Lab-*.zip
+            dist/SoaringLab-JS3-*.zip
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -87,5 +88,6 @@ jobs:
           test "$GITHUB_REF_NAME" = "v$version"
           cd assets
           files=( "Soaring-Lab-$version-x64-Setup.exe" "Soaring-Lab-$version-mac-arm64.zip" "Soaring-Lab-$version-linux-x64.AppImage" "Soaring-Lab-$version-linux-x64.tar.gz" )
+          files+=( "SoaringLab-JS3-$version.zip" )
           sha256sum "${files[@]}" > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --generate-notes "${files[@]}" SHA256SUMS

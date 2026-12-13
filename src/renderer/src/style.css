@@ -299,6 +299,13 @@ em {
   display: grid;
   gap: 5px;
 }
+.fileActions {
+  display: flex;
+  justify-content: space-evenly;
+}
+.fileActions button {
+  padding: 8px;
+}
 .actions button {
   color: #52667c;
   font-size: 13px;
@@ -328,6 +335,7 @@ button.primary {
 }
 .shade {
   position: fixed;
+  z-index: 10;
   inset: 0;
   background: #07192f88;
   display: grid;

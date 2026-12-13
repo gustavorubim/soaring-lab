@@ -13,5 +13,6 @@ const lab: API = {
   xcsoar: (launch) => ipcRenderer.invoke('xcsoar', launch),
   reveal: () => ipcRenderer.invoke('reveal'),
   exportAircraft: () => ipcRenderer.invoke('export'),
+  manageAircraft: () => ipcRenderer.invoke('manage-aircraft'),
 }
 contextBridge.exposeInMainWorld('lab', lab)

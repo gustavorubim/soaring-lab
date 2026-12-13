@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { startEngine,defaultXCSoar,localXCSoar,pythonExecutable } from './engine'
 import * as sim from './simulator'
 import { selected, registerUpdates } from './updates'
+import { registerHangar } from './hangar'
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
 
@@ -78,6 +79,11 @@ async function review(win: BrowserWindow) {
     throw new Error('Timeout waiting for ' + selector)
   }
   async function shot(view: string) {
+    // A hidden window can finish React work before the compositor presents it.
+    await win.webContents.executeJavaScript(
+      'new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))'
+    )
+    await wait(view === 'hangar' ? 1800 : 450)
     const frame = await win.webContents.capturePage()
     await writeFile(join(report, view + '.png'), frame.toPNG())
   }
@@ -87,6 +93,11 @@ async function review(win: BrowserWindow) {
     await shot('hangar')
     await check('#updates',true)
     await check('.updateActions')
+    const accessible=await win.webContents.executeJavaScript(`[...document.querySelectorAll('.updateActions button, .shade .close')].every(b=>{
+      const r=b.getBoundingClientRect()
+      return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+    })`)
+    if(!accessible)throw Error('An overlay is blocking the update controls')
     await shot('updates')
     await check('.close',true)
     await check('#cockpit', true)
@@ -116,6 +127,7 @@ async function review(win: BrowserWindow) {
 app.whenReady().then(async () => {
   engine = startEngine(root, app.isPackaged)
   registerUpdates(root,()=>!!computer)
+  registerHangar(root)
   ipcMain.handle('status',()=>sim.status())
   ipcMain.handle('controls',(_,action)=>sim.controls(action))
   ipcMain.handle('assist',(_,mode)=>sim.assist(mode))

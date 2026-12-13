@@ -19,9 +19,17 @@
 ## Start here
 
 1. Download the `desktop-windows-2022` artifact from a successful [desktop workflow](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml) while signed in to GitHub, or [build locally](docs/packaging.md). Extract and run `Soaring-Lab-0.1.0-x64-Setup.exe`. This unsigned build includes Electron, Python, XCSoar, both aircraft and the Windows aircraft plugins.
-2. For a new X-Plane installation, create `Aircraft/Soaring Lab`. Choose **Export both variants** in Hangar and select that parent folder. This creates `JS3` and refuses to overwrite an existing aircraft. The aircraft shipped here has already been copied into the local test simulator. Updating the desktop app alone does not update an existing simulator folder.
+2. Close X-Plane. In **Hangar → Install & manage**, choose the X-Plane 12 root folder and confirm **Install**. Both aircraft go in `Aircraft/Soaring Lab/JS3`. Opening the same menu again verifies the files.
 3. Start X-Plane and open **Flight lab**. Choose Adelaide, few clouds, thermals off and a runway for the RES or an airborne start for the pure glider. Confirm the flight replacement. Aosta requires local scenery. The connection uses X-Plane's local Web API v3 on port 8086.
 4. Choose **Panel view** for a closer look at the instruments. **Forward view** restores the normal view. The [flight guide](aircraft/flight/README.md) lists the available flap, wheel, trim, speedbrake and release controls. Hardware assignments remain yours.
+
+### Keep your paint and preferences
+
+For a Windows aircraft-only installation, extract `SoaringLab-JS3-0.1.0.zip` into an empty `Aircraft/Soaring Lab` folder. The aircraft can fly without the desktop app. Launch the app when you want to manage XCSoar or the training cell.
+
+After updating the desktop app, use **Install & manage → Repair / update** to apply aircraft changes. The app verifies the staged files before switching folders. It carries over additional files such as liveries and preferences. Edits to bundled files, including repainted default textures, stay in the previous folder under `Output/Soaring Lab/backups`.
+
+**Remove** moves the entire aircraft into that backup folder. **Restore latest** brings back the last saved folder, including its preferences, and saves the current one if present. Close X-Plane before making changes. **Export copy** is available for a separate copy in an empty location.
 
 ## Electric self-launch in the simulation
 
@@ -63,7 +71,7 @@ python scripts/verify-release.py dist/win-unpacked/resources "C:/X-Plane 12/Airc
 node aircraft/flight/record.mjs 60
 ```
 
-The smoke test uses a disposable profile to check hangar, cockpit, Flight lab, offline ASK 21 replay and process shutdown. The recorder only reads data. The scripts `scripts/test-flight.mjs` and `scripts/res-trial.mjs` are manual lab tools that replace the current flight or move simulator controls. The latter applies temporary stick inputs for a repeatable launch and releases control on completion.
+The smoke test uses a disposable profile to check hangar, cockpit, Flight lab, offline ASK 21 replay and process shutdown. The recorder only reads data. The scripts `scripts/test-flight.mjs`, `scripts/lift-trial.mjs` and `scripts/res-trial.mjs` are manual lab tools that replace the current flight or move simulator controls. The latter applies temporary stick inputs for a repeatable launch and releases control on completion.
 
 See [exterior](aircraft/exterior/README.md), [cockpit](aircraft/cockpit/README.md), [model](aircraft/flight/README.md) and [benchmark](aircraft/flight/benchmark/report.md). Regenerate the RES control surface with `python aircraft/res/display.py` after changing the main panel. This needs Pillow and the local Windows Consolas Bold font. Native plugin builds require the X-Plane SDK and MSVC 2022. Set XPSDK to the SDK root and use each plugin's build.cmd. The compiled plugins are included in the aircraft tree.
 

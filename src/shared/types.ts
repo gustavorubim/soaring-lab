@@ -36,6 +36,7 @@ export interface API {
   model(): Promise<Asset[]>
   reveal(): Promise<string>
   exportAircraft(): Promise<string>
+  manageAircraft(): Promise<string>
   xcsoar(launch: boolean): Promise<string>
 }
 declare global {
