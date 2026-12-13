@@ -83,6 +83,7 @@ async function review(win: BrowserWindow) {
   }
   try {
     await check('[data-rendered="true"]')
+    console.log('Hangar renderer:', await win.webContents.executeJavaScript("document.querySelector('.model').dataset.renderer"))
     await shot('hangar')
     await check('#updates',true)
     await check('.updateActions')
@@ -205,7 +206,9 @@ app.whenReady().then(async () => {
   if (smoke) win.webContents.on('console-message', (message) => console.log(message.message))
   if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL)
     await win.loadURL(process.env.ELECTRON_RENDERER_URL)
-  else await win.loadFile(join(__dirname, '../renderer/index.html'))
+  else await win.loadFile(join(__dirname, '../renderer/index.html'), {
+    query: smoke && process.argv.includes('--software-preview') ? {preview:'software'} : {}
+  })
   if (smoke) await review(win)
   else if (process.argv.includes('--xcsoar')) openComputer()
 })

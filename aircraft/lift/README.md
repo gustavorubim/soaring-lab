@@ -56,9 +56,27 @@ objects and their shared textures. Then run `aircraft\lift\build.cmd`. This
 build tests the field equations and runs the actual callbacks against a
 simulated host before compiling the x64 plugin.
 
-Live verification still needs paired passes over the same cell, with and
-without assistance, at several speeds, bank angles, loads and frame rates.
-Compare changes in total energy with the sampled field and check the
+## Paired flights
+
+Two live pairs in X-Plane 12.4.4 used the 398 kg pure JS3, 0° flaps, gear up,
+no native thermals and a straight pass within 3 m of the cell center.
+Each capture spans about 42 simulated seconds. The table reports the change
+in energy height, altitude plus true airspeed squared divided by twice gravity.
+
+| Pair | Markers only | Practice lift | Difference | Mean sampled frame period, off / on |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | [−25.52 m](../../docs/lift-markers.json) | [−10.42 m](../../docs/lift-assisted.json) | +15.09 m | 41.9 / 42.2 ms |
+| 2 | [−25.51 m](../../docs/lift-markers-repeat.json) | [−10.46 m](../../docs/lift-assisted-repeat.json) | +15.05 m | 43.6 / 42.8 ms |
+
+The integrated field predicts about 14.96 m in each assisted pass. Differences
+use unrounded data. Sample timing, slightly different durations and changes
+in drag affect the comparison. These runs do not isolate plugin overhead.
+`tests/test_lift.py` checks the saved data. To record a new pair, pause in
+JS3.acf and run `node scripts/lift-trial.mjs --replace-flight` with Node 24.
+It replaces the current flight twice, writes both logs in `.sandbox`, pauses
+and checks that assistance and markers are off.
+
+Repeat at other speeds, bank angles, loads and frame rates. Check the
 [additive force convention](https://developer.x-plane.com/article/movingtheplane/).
 Confirm marker visibility by day and night, resets, RES power transitions
 and coexistence with other plugins. No live test is implied by the build.

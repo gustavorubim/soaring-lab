@@ -3,6 +3,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { Asset } from '../../shared/types'
 import alps from './alps.png'
+import { SoftwarePreview } from './software'
 export type View = 'exterior' | 'cockpit' | 'side' | 'plan'
 
 async function mesh({ obj, name, texture }: Asset) {
@@ -62,13 +63,14 @@ export function Model({ view, reset, powered }: { view: View; reset: number; pow
     let gone = false
     const scene = new T.Scene()
     const camera = new T.PerspectiveCamera(31, 1, 0.015, 250)
-    let renderer: T.WebGLRenderer
+    let renderer: T.WebGLRenderer | SoftwarePreview
     try {
-      renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
+      renderer = new URLSearchParams(location.search).get('preview') === 'software'
+        ? new SoftwarePreview() : new T.WebGLRenderer({ antialias: true, alpha: true })
     } catch {
-      setError('3D preview needs WebGL 2. Enable graphics acceleration and reopen Soaring Lab.')
-      return
+      renderer = new SoftwarePreview()
     }
+    el.dataset.renderer = renderer instanceof SoftwarePreview ? 'software' : 'webgl'
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     el.appendChild(renderer.domElement)
     const controls = new OrbitControls(camera, renderer.domElement)

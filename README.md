@@ -1,12 +1,24 @@
-# Soaring Lab · JS3 for X-Plane 12
+# Soaring Lab
 
-Simulator prototype, tested on Windows x64 with X-Plane 12.4.4. Includes an original unpowered 18 m JS3 and a JS3 RES with an electric motor. For simulator use only. The model has no manufacturer endorsement. The [build matrix](docs/packaging.md) covers macOS arm64 and Linux x64 desktop builds. The native simulator plugins currently require Windows.
+**Fly the 18 m JS3 in X-Plane 12.** Launch under electric power, stow the propeller and follow the lift with XCSoar in the cockpit.
 
-![JS3 three-view](docs/JS3-three-view.png)
+[![JS3 RES climbing away from Adelaide with the electric motor extended in X-Plane 12](docs/preview/JS3-RES-launch.webp)](docs/JS3-RES-launch.png)
+
+[**Get started**](#start-here) · [**Test an XCSoar build**](#flight-computer-and-local-development) · [**Flight data**](aircraft/flight/benchmark/report.md) · [**Builds**](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml) · [**Roadmap**](STATUS.md)
+
+| In the cockpit | Finding the core |
+| --- | --- |
+| [![The live XCSoar moving map on the JS3 center display above Adelaide](docs/preview/JS3-XCSoar.webp)](docs/JS3-XCSoar.png) | [![A JS3 approaching cyan practice rings in chase view](docs/preview/Thermal-chase.webp)](docs/Thermal-chase.png) |
+| Run the bundled XCSoar or bring your own build. The center screen mirrors the live flight computer. | Spot the cyan rings from the air. Fly through with markers alone, then repeat with practice lift enabled. |
+| **Hangar** | **Flight lab** |
+| [![The electric JS3 in the interactive desktop hangar](docs/preview/hangar.webp)](docs/hangar.png) | [![Flight lab showing the glider track and the practice core on a local map](docs/preview/lab.webp)](docs/lab.png) |
+| Inspect the pure glider and electric RES from any angle. [See the three-view drawing](docs/JS3-three-view.png). | Set the starting point and weather, then track your distance to the same practice cell you see in X-Plane. |
+
+**Development preview** · Captured in X-Plane 12.4.4 and the Soaring Lab desktop app. Select a screenshot for the full-resolution view. The full simulator integration currently requires Windows x64. See the [platform guide](docs/packaging.md) for macOS and Linux. This independent project is for simulation only and has no manufacturer endorsement.
 
 ## Start here
 
-1. Run `dist/Soaring-Lab-0.1.0-x64-Setup.exe`. This local build is unsigned. It includes Electron, the Python runtime, XCSoar, both aircraft and the Windows aircraft plugins.
+1. Download the `desktop-windows-2022` artifact from a successful [desktop workflow](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml) while signed in to GitHub, or [build locally](docs/packaging.md). Extract and run `Soaring-Lab-0.1.0-x64-Setup.exe`. This unsigned build includes Electron, Python, XCSoar, both aircraft and the Windows aircraft plugins.
 2. For a new X-Plane installation, create `Aircraft/Soaring Lab`. Choose **Export both variants** in Hangar and select that parent folder. This creates `JS3` and refuses to overwrite an existing aircraft. The aircraft shipped here has already been copied into the local test simulator. Updating the desktop app alone does not update an existing simulator folder.
 3. Start X-Plane and open **Flight lab**. Choose Adelaide, few clouds, thermals off and a runway for the RES or an airborne start for the pure glider. Confirm the flight replacement. Aosta requires local scenery. The connection uses X-Plane's local Web API v3 on port 8086.
 4. Choose **Panel view** for a closer look at the instruments. **Forward view** restores the normal view. The [flight guide](aircraft/flight/README.md) lists the available flap, wheel, trim, speedbrake and release controls. Hardware assignments remain yours.
@@ -33,11 +45,13 @@ The weather selector sets native X-Plane thermal strength when loading a flight.
 
 Turn markers on and unpause briefly to place the cell. Flight lab plots its geographic center and your track on a north-up local map. To display the same point in XCSoar, open XCSoar after placement and zoom in to 10 km or closer. The SIM Thermal waypoint is a snapshot. Close and reopen XCSoar after moving or hiding the cell. A pilot looking at an outdated waypoint should use the Flight lab position as the current reference. Flight lab shows the trail immediately. In X-Plane, nearby samples are delayed to keep the chase camera clear.
 
-![Visibility-only rings in X-Plane](docs/Thermal-cockpit.png)
+[![Cyan training rings seen through the JS3 canopy in X-Plane](docs/preview/Thermal-cockpit.webp)](docs/Thermal-cockpit.png)
+
+In [two paired simulator trials](aircraft/lift/README.md#paired-flights), the JS3 retained about **15 m more total energy** in each assisted pass than it did with markers alone. Both passes still lost energy overall.
 
 ## Updates
 
-Open the circular arrows button in the header to check stable public releases. Builds produced on GitHub get the repository from the workflow. Enter the public owner/repository on a local build. A newer Soaring Lab release links to the release page for manual installation. XCSoar uses a separate version check. On Windows, close the managed XCSoar window, choose **Upgrade** and confirm to stage the official 64-bit portable ZIP in the app data directory. The helper verifies its SHA-256 against GitHub's release metadata before extracting. Reopen XCSoar for the change to take effect. **Restore bundled** returns to the pinned version. Existing profile settings can differ between versions.
+Open the circular arrows button in the header to check stable public releases. Local builds default to `gustavorubim/soaring-lab`. GitHub builds check their own repository. CI artifacts do not appear as stable releases. A newer Soaring Lab release links to the release page for manual installation. XCSoar uses a separate version check. On Windows, close the managed XCSoar window, choose **Upgrade** and confirm to stage the official 64-bit portable ZIP in the app data directory. The helper verifies its SHA-256 against GitHub's release metadata before extracting. Reopen XCSoar for the change to take effect. **Restore bundled** returns to the pinned version. Existing profile settings can differ between versions.
 
 ## Reproduction
 

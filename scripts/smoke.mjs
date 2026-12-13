@@ -25,9 +25,11 @@ if (packaged) {
     if (present !== (process.platform === 'win32')) throw Error('Incorrect platform resource: ' + path)
   }
 }
-const exe = packaged ? target[0] : process.argv[2] || createRequire(import.meta.url)('electron')
-const args = [...(process.argv[2] ? [] : ['.']), '--check-replay']
-if (process.env.CI) args.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader')
+const dev = !process.argv[2] || process.argv[2] === '--software-preview'
+const exe = packaged ? target[0] : dev ? createRequire(import.meta.url)('electron') : process.argv[2]
+const args = [...(dev ? ['.'] : []), '--check-replay']
+if (process.env.CI && process.platform !== 'darwin') args.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader')
+if (process.argv.includes('--software-preview')) args.push('--software-preview')
 const app = spawn(exe, args, {
   stdio: 'inherit',
   windowsHide: true,
