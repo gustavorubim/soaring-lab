@@ -7,9 +7,24 @@ default to off. Three integer datarefs can be set from the app.
 |---|---|
 | `soaringlab/lift/visible` | Set to 1 to start a new display. Set to 0 to remove all markers and disarm assistance. |
 | `soaringlab/lift/active` | Set to 1 while visible to opt in to the synthetic energy contribution. Set to 0 to keep the display and remove the contribution. |
-| `soaringlab/lift/field` | Set to 1 while hidden, then turn on visibility to place a seven-core field. Hiding resets this switch. |
+| `soaringlab/lift/field` | Set to 1 while hidden, then turn on visibility to place a regional field. Hiding resets this switch. |
 
 The field adds six fixed columns relative to the first point and entry track.
+Seven anchors define a sample circuit. The rest of the training environment
+is generated in a 160 km radius around the first point by [region.h](region.h).
+The read-only double `soaringlab/lift/region_version` returns 1 when that layout
+is active. The desktop [field generator](../../src/shared/region.ts) uses
+the same integer hash, spacing, jitter and separation from the circuit.
+Generation is limited to placements within 80 degrees of the equator and
+stops at the longitude boundary. The simulator reuses nearby marker objects
+within about 7 km and refreshes their positions after 200 m of movement.
+The app maps all columns, including those outside this drawing distance.
+The read-only double `soaringlab/lift/ceiling_m` reports the top in metres MSL.
+Regional lift extends from above the 75 m AGL interlock to the higher of
+300 m above placement and 1,800 m above the ground at placement, tapering
+in the final 75 m. The altitude guard still disarms assistance on descent.
+The single-cell trial mode remains available by leaving the field switch off.
+
 The additional read-only coordinates are `soaringlab/lift/cell2/latitude` and
 `soaringlab/lift/cell2/longitude` through `cell7`. Check both `placed` and
 `field` before reading them. The map and cockpit profile use the coordinates
@@ -27,7 +42,7 @@ on the local point used for the rings and the field. Hiding the display or
 resetting the session clears all three values. Zero is a valid geographic
 coordinate, so use the placement flag to decide when to show the marker.
 
-**Cyan dashed rings** mark one generated practice cell 800 metres along the
+In single-cell mode **cyan dashed rings** mark one generated practice cell 800 metres along the
 current ground track, using heading when nearly stationary. The centre is
 fixed at the altitude and local horizontal position chosen when the display
 was enabled. The ring radius is 100 m. The chevrons mark the axis. Toggle
@@ -41,7 +56,7 @@ These measure aircraft energy, which includes the sailplane's own sink and
 any applied assistance. They cannot locate unencountered natural thermals.
 
 **Assistance is experimental.** The horizontal Gaussian has 100 m standard
-deviation, a 300 m cutoff and 2 m/s peak equivalent climb. It tapers over
+deviation, a 300 m cutoff and 2 m/s peak equivalent climb. Single-cell mode tapers over
 the last 75 m at each end of the marked vertical range. It approximates the
 required energy by adding a forward force of `m g w / TAS`, capped at 450 N,
 to the existing axial plugin force during each flight-loop callback. X-Plane

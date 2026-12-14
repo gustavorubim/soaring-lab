@@ -37,9 +37,49 @@ header nav button{padding:10px 12px}
 .mapScale b{display:block;height:6px;border:1.5px solid #1e384a;border-top:0;margin:0 auto 3px}
 .mapKey{right:18px;bottom:28px;padding:12px;gap:13px;font-size:11px;font-weight:540}
 .mapKey span:before{content:"";width:8px;height:8px;border-radius:50%;background:#009564;margin-right:6px}
-.mapKey span:nth-child(2):before{background:#dd8d13}
-.mapKey span:nth-child(3):before{background:#08bda9;box-shadow:0 0 0 3px #19b5a62e}
-.mapKey span:nth-child(4):before{background:#dc552b}
+.mapKey span.sink:before{background:#dd8d13}
+.mapKey span.thermals:before,.layerRow.thermals i{background:#08bda9;box-shadow:0 0 0 3px #19b5a62e}
+.mapKey span.gate:before{background:#dc552b}
+.mapKey span.ridge:before,.layerRow.ridge i{background:#2987da}
+.mapKey span.wave:before,.layerRow.wave i{background:#9554c4}
+.mapKey{flex-wrap:wrap;max-width:calc(100% - 200px);gap:10px}
+.mapKey:empty{display:none}
+.liftLayers{position:absolute;top:18px;right:70px;z-index:2}
+.liftLayers>button,.thermalReadout,.layerPanel{background:white;box-shadow:0 2px 10px #19364a27;border:1px solid #18304420}
+.liftLayers>button{font-size:12px;gap:8px;padding:10px 12px;margin-left:auto}
+.liftLayers>button span{font-size:11px;color:#577182;padding-left:9px;border-left:1px solid #ddd}
+.liftLayers>button.simulated{background:#fff2d7;border-color:#d39842;color:#794616}
+.layerPanel{position:absolute;top:47px;right:0;width:264px;border-radius:13px;padding:11px 16px 15px;max-height:calc(100vh - 235px);overflow:auto}
+.layerTitle,.layerRow,.windSource,.windSliders label{display:flex;align-items:center;gap:10px}
+.layerTitle{justify-content:space-between;font-weight:680;font-size:15px}
+.layerTitle button{padding:6px}
+.layerRow{border-bottom:1px solid var(--line);padding:10px 2px;cursor:pointer}
+.layerRow i{border-radius:100%;background:linear-gradient(90deg,#009564 50%,#dd8d13 50%);width:10px;height:10px}
+.layerRow span{flex:1;font-size:13px;font-weight:610}
+.layerPanel small{display:block;font-size:11px;color:#5a7081;font-weight:450;line-height:1.45;margin-top:3px}
+.layerPanel input{width:auto;margin:0;accent-color:#087e74}
+.layerPanel input[type=checkbox]{width:16px;height:16px}
+.windSource{background:#ecf1f3;gap:0;margin-top:12px;border-radius:8px;padding:3px}
+.windSource button{flex:1;font-size:12px;padding:8px}
+.windSource button[aria-pressed=true]{background:white;color:#007669;box-shadow:0 1px 5px #23344915}
+.layerPanel p{font-size:12px;line-height:1.5;margin:9px 0 0}
+.windSliders label{gap:5px;font-size:12px;flex-wrap:wrap;margin:9px 0}
+.windSliders input[type=range]{width:100%}
+.thermalReadout{position:absolute;bottom:88px;left:18px;font-size:12px}
+.thermalReadout:hover,.liftLayers>button:hover{background:#fafcfc}
+.overflight .radiusLabels text{font-size:12px;fill:#006057;stroke-width:4px}
+.mapBadges{right:300px}
+.thermalReadout.aboveLeg{bottom:175px}
+.flightMode{display:flex;border-radius:10px;background:#edf2f5;gap:3px;padding:3px}
+.flightMode button{font-weight:620;margin:0;border:0;padding:9px 12px;white-space:nowrap}
+.nearList button{width:100%;padding:12px 9px;display:grid;grid-template-columns:20px 1fr 1fr 1fr;text-align:left;align-items:center;gap:9px;border-bottom:1px solid #e9eef0;font-size:14px;font-variant-numeric:tabular-nums}
+.nearList button small{font-size:13px;color:#52697b}
+.nearList button strong{text-align:right;white-space:nowrap;font-size:13px}
+.nearList button svg,.practice p.topHeight{color:var(--sea)}
+.nearList button[aria-pressed=true]{background:#e2f5f1;color:#005c51}
+@media(max-width:1170px){.planningHead{gap:10px!important}.planningHead button,.planningHead select{padding:8px}.planningHead small{display:none}}
+@media(max-width:1020px){.planningHead .fix{font-size:0}.planningHead b{white-space:nowrap;font-size:12px}.planningHead{padding:9px 12px}}
+@media(max-width:1100px){.mapBadges{right:242px}.liftLayers>button span{display:none}}
 .tapHint,.nextLeg,.planNote{bottom:92px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;font-size:13px;padding:13px 18px;gap:12px;white-space:nowrap}
 .nextLeg small{display:block;font-size:12px;color:#a9cfde;margin-top:4px}
 .planNote{bottom:22px;max-width:75%;white-space:normal;background:#142939;color:white;box-shadow:0 3px 20px #16334d55}

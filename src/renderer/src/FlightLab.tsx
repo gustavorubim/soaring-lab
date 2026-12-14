@@ -61,10 +61,17 @@ export function FlightLab() {
       <section>
         <h3><Wind/>Lift display</h3>
         <div className="modes">{['Off','Markers','Practice lift'].map((title,i)=>
-          <button key={title} aria-pressed={level===i} disabled={busy||live?.visible==null} onClick={()=>action(async()=>{await window.lab.assist(i);return ''})}>{title}</button>)}</div>
+          <button key={title} aria-pressed={level===i} disabled={busy||live?.visible==null} onClick={()=>action(async()=>{
+            if(i>0&&live?.field===false){
+              await window.lab.field()
+              if(i===1)return ''
+            }
+            await window.lab.assist(i)
+            return ''
+          })}>{title}</button>)}</div>
         {live&&<LiftMap fix={live}/>}
-        {!live?.visible&&<p>Markers trace total-energy climb and sink. Cyan rings mark a practice cell ahead of your track. Native thermal locations are unknown.</p>}
-        <p>Practice lift adds energy in the cell. Glide above 75 m AGL with the motor off to enable it. Select Off for performance testing.</p>
+        {!live?.visible&&<p>Markers trace total-energy climb and sink. Open Planner → Free flight for all practice thermals. Native thermal locations are unknown.</p>}
+        <p>Practice lift adds energy inside training thermals. Glide above 75 m AGL with the motor off to enable it. Select Off for performance testing.</p>
         <h3><Code2/>XCSoar development</h3>
         <p>Close XCSoar, then select a trusted local build. It receives the same GPS and variometer feed.</p>
         <button className="local" disabled={busy} onClick={()=>action(window.lab.custom)}>Run local build…</button>

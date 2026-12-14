@@ -12,6 +12,7 @@ build/aircraft.json
 build/THIRD_PARTY.txt
 .sandbox/
 build/SoaringMirror.exe
+build/terrain/
 .venv/
 __pycache__/
 *.pyc

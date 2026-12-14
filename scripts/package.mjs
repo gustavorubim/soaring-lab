@@ -1,4 +1,4 @@
-import { readFile, writeFile, readdir, mkdir, access } from 'node:fs/promises'
+import { readFile, writeFile, readdir, mkdir, access, copyFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
@@ -103,6 +103,13 @@ if (windows) await windowsResources()
 console.log('Validated', manifest.files.length, 'aircraft files for', platform)
 await writeFile('build/aircraft.json', JSON.stringify(manifest, null, 2) + '\n')
 const notices = []
+await mkdir('build/terrain',{recursive:true})
+for(const file of ['openjpegwasm_decode.js','openjpegwasm_decode.wasm']){
+  await copyFile(join('node_modules/@cornerstonejs/codec-openjpeg/dist',file),join('build/terrain',file))
+}
+for(const component of ['codecs','openjpeg']){
+  notices.push(component+'\n'+await readFile('vendor/terrain/LICENSE-'+component+'.txt','utf8'))
+}
 for (const pkg of ['three', 'react', 'react-dom', 'lucide-react', '@fontsource-variable/inter']) {
   const folder = join('node_modules', pkg)
   const file = (await readdir(folder)).find((f) => f.toLowerCase().startsWith('license'))

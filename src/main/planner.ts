@@ -6,6 +6,7 @@ import { promisify } from 'node:util'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { pythonExecutable } from './engine'
 import { taskXML } from '../shared/task'
+import { Worker } from 'node:worker_threads'
 
 // Only read the app-managed XCSoar client. The helper checks its PID,
 // executable and window ownership on every capture and exits on pipe EOF.
@@ -58,6 +59,17 @@ function mirror(root:string,isOpen:()=>boolean){
 export function registerPlanner(root:string,isOpen:()=>boolean){
   const frame=mirror(root,isOpen)
   ipcMain.handle('mirror',(_,on)=>frame(on===true))
+  ipcMain.handle('terrain',(_,site)=>{
+    if(site!=='YPAD'&&site!=='LIMW')throw Error('Unknown region')
+    return new Promise((resolve,reject)=>{
+      const job=new Worker(join(root,'engine','terrain.cjs'),{
+        workerData:{site,python:pythonExecutable(root,app.isPackaged),packaged:app.isPackaged}
+      })
+      job.once('message',resolve)
+      job.once('error',reject)
+      job.once('exit',()=>reject(Error('No terrain returned')))
+    })
+  })
   ipcMain.handle('region',async(_,site,download)=>{
     if(site!=='YPAD'&&site!=='LIMW')throw Error('Unknown region')
     const {stdout}=await promisify(execFile)(pythonExecutable(root,app.isPackaged),

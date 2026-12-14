@@ -27,7 +27,7 @@ def records(buf):
         offset += length
 
 
-def region(site, download=False, folder=HOME):
+def region(site, download=False, folder=HOME, terrain=False):
     name, lat, lon, checksum = REGIONS[site]
     path = folder / (name + '.xcm')
     if not path.exists() and download:
@@ -49,6 +49,9 @@ def region(site, download=False, folder=HOME):
         raise ValueError('Local map differs from the supported version. Your file was left in place.')
     result = {'places': [], 'shapes': []}
     with ZipFile(path) as archive:
+        if terrain:
+            transform = [float(v) for v in archive.read('terrain.j2w').split()]
+            return json.dumps([*transform, lat, lon]).encode('ascii') + b'\n' + archive.read('terrain.jp2')
         for i, layer in enumerate(('city_area', 'water_area', 'water_line', 'roadmedium_line', 'roadbig_line',
                                    'city_point', 'town_point', 'suburb_point', 'village_point')):
             if i >= 5:
@@ -74,6 +77,9 @@ def region(site, download=False, folder=HOME):
 
 
 if __name__ == '__main__':
+    if '--terrain' in sys.argv:
+        sys.stdout.buffer.write(region(sys.argv[1], terrain=True) or b'')
+        sys.exit(0)
     try:
         print(json.dumps(region(sys.argv[1], '--download' in sys.argv), separators=(',',':')))
     except Exception as error:

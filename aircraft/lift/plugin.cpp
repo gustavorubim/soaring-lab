@@ -1,5 +1,6 @@
 // Aircraft-local training display for the Soaring Lab JS3 and JS3 RES.
 #include "cell.h"
+#include "region.h"
 #include <XPLMDataAccess.h>
 #include <XPLMGraphics.h>
 #include <XPLMInstance.h>
@@ -95,7 +96,16 @@ struct Column {
 std::array<Column,6> columns{{{3200,950},{6200,150},{7400,-2850},
                              {4950,-5200},{1850,-4100},{-850,-2150}}};
 bool field=false;
-Ref fieldRef=nullptr;
+Ref fieldRef=nullptr, regionRef=nullptr, topRef=nullptr;
+double version=0, ceiling=0;
+constexpr double north=111195.;
+double east=0;
+std::array<region::Offset,7> anchors{};
+struct Nearby { Point location{}; Marker symbol{}; };
+std::array<Nearby,81> local{};
+size_t count=0;
+Point lastRefresh{};
+bool refreshed=false;
 Point center{}, previous{};
 float lastSample=0,lastTime=0;
 std::string directory;
@@ -125,6 +135,10 @@ bool ownAircraft() {
 
 void clear() {
     field=false;
+    version=ceiling=0;
+    refreshed=false;
+    for(auto& item:local)item.symbol.clear();
+    count=0;
     for(auto& c:columns)c.symbol.clear();
     active=false;
     visible=false;
@@ -213,9 +227,43 @@ void unregisterRefs() {
     }
     if(fieldRef)XPLMUnregisterDataAccessor(fieldRef);
     fieldRef=nullptr;
-    for (auto ref : {showRef,activeRef,placedRef,latRef,lonRef})
+    for (auto ref : {showRef,activeRef,placedRef,latRef,lonRef,regionRef,topRef})
         if (ref) XPLMUnregisterDataAccessor(ref);
-    showRef=activeRef=placedRef=latRef=lonRef=nullptr;
+    showRef=activeRef=placedRef=latRef=lonRef=regionRef=topRef=nullptr;
+}
+
+// Keep only nearby markers instantiated. Reuse the same bounded pool as the
+// aircraft moves. Reproject from the geographic catalogue at flight altitude.
+bool refresh(Point pos) {
+    if(refreshed && separation(pos,lastRefresh)<200) return true;
+    double lat,lon,alt;
+    XPLMLocalToWorld(pos.x,pos.y,pos.z,&lat,&lon,&alt);
+    if(!(std::abs(lat)<=90 && std::abs(lon)<=180 && std::isfinite(alt)))return false;
+    const auto e=(lon-longitude)*east,n=(lat-latitude)*north;
+    const int cx=int(std::round(e/region::pitch)),cy=int(std::round(n/region::pitch));
+    const auto height=std::min(pos.y,pos.y+ceiling-alt);
+    auto display=[&](Marker& marker,Point p) {
+        p.y=height;
+        return marker.place(3,p);
+    };
+    if(!display(rings,center))return false;
+    for(auto& c:columns)if(!display(c.symbol,c.location))return false;
+    size_t used=0;
+    for(int y=cy-4;y<=cy+4;y++)for(int x=cx-4;x<=cx+4;x++) {
+        region::Offset p{};
+        if(!region::generate(x,y,anchors,p)||std::hypot(p.east-e,p.north-n)>7000)continue;
+        const double targetLon=longitude+p.east/east;
+        if(std::abs(targetLon)>180)continue;
+        auto& item=local[used++];
+        auto& at=item.location;
+        XPLMWorldToLocal(latitude+p.north/north,targetLon,alt,&at.x,&at.y,&at.z);
+        if(!at.valid()||!display(item.symbol,at))return false;
+    }
+    for(size_t i=used;i<count;i++)local[i].symbol.clear();
+    count=used;
+    lastRefresh=pos;
+    refreshed=true;
+    return true;
 }
 
 float tick(float,float,int,void*) {
@@ -261,6 +309,12 @@ float tick(float,float,int,void*) {
             return -1;
         }
         if(field) {
+            const double agl=XPLMGetDataf(data.altitude);
+            if(!std::isfinite(altitude)||!std::isfinite(agl)){clear();return -1;}
+            ceiling=altitude+std::max(300.,1800.-std::max(agl,0.));
+            version=std::abs(latitude)<=80?1:0;
+            east=north*std::cos(latitude*0.017453292519943295);
+            size_t index=1;
             const auto dx=(center.x-pos.x)/800, dz=(center.z-pos.z)/800;
             for(auto& c:columns) {
                 c.location={center.x+c.forward*dx-c.right*dz,center.y,center.z+c.forward*dz+c.right*dx};
@@ -269,12 +323,14 @@ float tick(float,float,int,void*) {
                     clear();
                     return -1;
                 }
+                anchors[index++]={(c.lon-longitude)*east,(c.lat-latitude)*north};
             }
         }
         placed=true;
         lastSample=now;
     }
 
+    if(version && !refresh(pos)){clear();return -1;}
     const bool airborne=XPLMGetDatai(data.ground)==0;
     const auto tas=XPLMGetDataf(data.airspeed);
     float watts=0;
@@ -301,9 +357,23 @@ float tick(float,float,int,void*) {
             active=false;
             return -1;
         }
-        auto amount=forwardNewtons(pos,center,XPLMGetDataf(data.kg),tas);
-        if(field)for(const auto& c:columns)
-            amount=std::max(amount,forwardNewtons(pos,c.location,XPLMGetDataf(data.kg),tas));
+        const auto mass=XPLMGetDataf(data.kg);
+        auto sample=pos;
+        if(version) {
+            // Regional columns extend down to the AGL guard. Keep the final
+            // 75 m taper below a common MSL ceiling, including runway starts.
+            double lat,lon,alt;
+            XPLMLocalToWorld(pos.x,pos.y,pos.z,&lat,&lon,&alt);
+            if(!std::isfinite(alt)){active=false;return -1;}
+            sample.y=std::max(0.,alt-ceiling+300.);
+        }
+        auto contribution=[&](Point p) {
+            if(version)p.y=0;
+            return forwardNewtons(sample,p,mass,tas);
+        };
+        auto amount=contribution(center);
+        if(field)for(const auto& c:columns)amount=std::max(amount,contribution(c.location));
+        for(size_t i=0;i<count;i++)amount=std::max(amount,contribution(local[i].location));
         if (amount>0) {
             // X-Plane resets plugin contributions each frame. Preserve other publishers.
             float prior=XPLMGetDataf(data.force);
@@ -333,6 +403,8 @@ PLUGIN_API int XPluginStart(char* name,char* signature,char* desc) {
     latRef=registerDegrees("soaringlab/lift/latitude",latitude);
     lonRef=registerDegrees("soaringlab/lift/longitude",longitude);
     fieldRef=registerSwitch("soaringlab/lift/field",field);
+    regionRef=registerDegrees("soaringlab/lift/region_version",version);
+    topRef=registerDegrees("soaringlab/lift/ceiling_m",ceiling);
     int number=1;
     for(auto& c:columns) {
         const auto base="soaringlab/lift/cell"+std::to_string(++number);
@@ -340,7 +412,7 @@ PLUGIN_API int XPluginStart(char* name,char* signature,char* desc) {
         c.lonRef=registerDegrees((base+"/longitude").c_str(),c.lon);
         if(!c.latRef || !c.lonRef) {unregisterRefs();return 0;}
     }
-    if (!showRef || !activeRef || !placedRef || !latRef || !lonRef || !fieldRef) {
+    if (!showRef || !activeRef || !placedRef || !latRef || !lonRef || !fieldRef || !regionRef || !topRef) {
         unregisterRefs();
         return 0;
     }

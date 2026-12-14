@@ -109,8 +109,50 @@ async function review(win: BrowserWindow) {
     await wait(2000)
     await shot('lab')
     await check('#planner',true)
-    await check('#addTurn')
+    await check('#freeFlight',true)
     await wait(3200)
+    const localMap=await win.webContents.executeJavaScript("!!document.querySelector('[data-map=regional]')")
+    if(localMap)await check('[data-terrain=true]')
+    const regional=await win.webContents.executeJavaScript("Number(document.querySelector('.mapSurface').dataset.sources)>7")
+    if(regional){
+      await check('.nearList button')
+      if(await win.webContents.executeJavaScript("!!document.querySelector('.taskGate')||document.querySelectorAll('.thermalEdge').length<=7"))
+        throw Error('Free flight must show regional thermals without a task')
+      await shot('free-flight')
+      await check('.nearList button:nth-of-type(2)',true)
+      await check('.thermalReadout')
+      await shot('inspect-lift')
+      await check('.thermalReadout',true)
+    }
+    await check('#taskMode',true)
+    await check('#addTurn')
+    await check('#liftLayers',true)
+    await check('#previewWind',true)
+    await check('#liftLayers',true)
+    if(localMap) {
+      await wait(900)
+      await shot('wind-preview')
+      if(process.argv.includes('--check-terrain')){
+        const setRegion=async(site:string)=>{
+          await win.webContents.executeJavaScript(`{
+            const selector=document.querySelector('select[aria-label="Map region"]')
+            selector.value=${JSON.stringify(site)}
+            selector.dispatchEvent(new Event('change',{bubbles:true}))
+          }`)
+          await wait(500)
+          await check('[data-terrain=true]')
+        }
+        await setRegion('LIMW')
+        await check('#starter',true)
+        for(let i=0;i<4;i++)await check('button[title="Zoom out"]',true)
+        await wait(1000)
+        await shot('wave-preview')
+        await setRegion('YPAD')
+      }
+    }
+    await check('#liftLayers',true)
+    await check('#liveWind',true)
+    await check('#liftLayers',true)
     const circuit=await win.webContents.executeJavaScript("!!document.querySelector('#circuit')")
     await check(circuit?'#circuit':'#starter',true)
     await check('#sendTask')
@@ -124,7 +166,33 @@ async function review(win: BrowserWindow) {
       })
     }`)
     if(!mapReady)throw Error('Planner failed to display the full task')
+    const radial=await win.webContents.executeJavaScript(`{
+      const scale=Number(document.querySelector('.mapSurface').dataset.scale)
+      const radii=(selector,r)=>[...document.querySelectorAll(selector)].every(c=>Math.abs(c.r.baseVal.value-scale*r)<0.001)
+      radii('.thermalCore',.1)&&radii('.thermalEdge',.3)&&radii('.taskGate',.5)
+    }`)
+    if(!radial)throw Error('Planner radius mismatch')
+    await wait(900)
     await shot('planner')
+    if(regional){
+      const before=await win.webContents.executeJavaScript("localStorage.getItem('route.YPAD')")
+      await check('#freeFlight',true)
+      await check('.nearList button')
+      if(await win.webContents.executeJavaScript("!!document.querySelector('.taskGate')||document.querySelectorAll('.thermalEdge').length<=7"))
+        throw Error('Free flight depends on task')
+      await check('#taskMode',true)
+      await check('#sendTask')
+      if(before!==await win.webContents.executeJavaScript("localStorage.getItem('route.YPAD')"))throw Error('Task changed in free flight')
+    }
+    if(circuit){
+      await check('#liftLayers',true)
+      await check('input[aria-label="Practice thermals"]',true)
+      if(await win.webContents.executeJavaScript("!!document.querySelector('.thermalEdge') || !document.querySelector('#circuit')"))
+        throw Error('Thermal visibility changed the field or failed to hide the overlay')
+      await check('input[aria-label="Practice thermals"]',true)
+      await check('#liftLayers',true)
+      await check('.thermalEdge')
+    }
     if(process.argv.includes('--check-mirror')){
       await check('#mirror',true)
       await check('.mirrorBox img')
@@ -153,6 +221,7 @@ app.whenReady().then(async () => {
   registerHangar(root)
   registerPlanner(root,()=>!!computer || (smoke && process.argv.includes('--check-mirror')))
   ipcMain.handle('field',()=>sim.placeField())
+  ipcMain.handle('weather',()=>sim.weather())
   ipcMain.handle('status',()=>sim.status())
   ipcMain.handle('controls',(_,action)=>sim.controls(action))
   ipcMain.handle('assist',(_,mode)=>sim.assist(mode))

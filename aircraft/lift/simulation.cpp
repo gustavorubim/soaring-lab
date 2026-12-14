@@ -19,7 +19,14 @@ static double mappedLat=45.7398123456789, mappedLon=7.3688987654321;
 extern "C" {
 void XPLMLocalToWorld(double x,double y,double z,double* lat,double* lon,double* altitude) {
     converted={x,y,z}; ++conversions;
-    *lat=mappedLat; *lon=mappedLon; *altitude=750;
+    *lat=mappedLat; *lon=mappedLon; *altitude=750+y;
+    if(placed && version) {
+        *lat-=(z-center.z)/north;
+        *lon+=(x-center.x)/east;
+    }
+}
+void XPLMWorldToLocal(double lat,double lon,double altitude,double* x,double* y,double* z) {
+    *x=center.x+(lon-mappedLon)*east; *z=center.z-(lat-mappedLat)*north; *y=altitude-750;
 }
 void XPLMGetSystemPath(char* p) { strcpy_s(p,512,"C:\\Sim\\"); }
 XPLMPluginID XPLMGetMyID() {return 32;}
@@ -79,7 +86,7 @@ int main(){
     auto step=[] {tick(0,0,0,nullptr);};
     char a[256],b[256],c[256];
     assert(XPluginStart(a,b,c) && XPluginEnable() && installed && objects==4);
-    assert(registered.size()==18);
+    assert(registered.size()==20);
     assert(registered.at("soaringlab/lift/placed")==placedRef);
     assert(registered.at("soaringlab/lift/latitude")==latRef);
     assert(registered.at("soaringlab/lift/longitude")==lonRef);
@@ -137,7 +144,12 @@ int main(){
     mappedLat=20;
     writeSwitch(fieldRef,1);
     writeSwitch(showRef,1);step();
-    assert(instances==7 && field && !active);
+    assert(count>5 && count<40 && instances==7+int(count) && field && !active);
+    assert(readDegrees(regionRef)==1 && readDegrees(topRef)==2300);
+    region::Offset point{};
+    assert(region::generate(-1,-1,anchors,point)&&point.east==-2735&&point.north==-2128);
+    assert(region::generate(0,-1,anchors,point)&&point.east==-30&&point.north==-2251);
+    assert(!region::generate(0,0,anchors,point));
     assert(readDegrees(columns[0].latRef)==mappedLat);
     writeSwitch(activeRef,1);
     const auto start=previous;
@@ -148,7 +160,17 @@ int main(){
         set(data.force,0);step();
     }
     assert(active && std::abs(XPLMGetDataf(data.force)+400*9.80665*2/30)<.001);
-    writeSwitch(showRef,0);step();assert(!field && !instances && !active);
+    // Leave the exercise circuit and descend 400 m to a regional core.
+    const auto away=Point{center.x-2735,center.y-400,center.z+2128};
+    for(int i=1;i<=32;i++){
+        set(data.px,float(end.x+(away.x-end.x)*i/32));
+        set(data.py,float(end.y+(away.y-end.y)*i/32));
+        set(data.pz,float(end.z+(away.z-end.z)*i/32));
+        set(data.force,0);step();
+    }
+    assert(active && std::abs(XPLMGetDataf(data.force)+400*9.80665*2/30)<.001);
+    set(data.force,0);set(data.altitude,75);step();assert(!active && XPLMGetDataf(data.force)==0);
+    writeSwitch(showRef,0);step();assert(!field && !instances && !active && !count && !readDegrees(regionRef));
     writeSwitch(showRef,1);step();
     XPluginDisable();
     unavailable();

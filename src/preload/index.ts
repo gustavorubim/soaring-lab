@@ -5,6 +5,8 @@ const lab: API = {
   mirror:on=>ipcRenderer.invoke('mirror',on),
   field:()=>ipcRenderer.invoke('field'),
   region:(site,download)=>ipcRenderer.invoke('region',site,download),
+  terrain:site=>ipcRenderer.invoke('terrain',site),
+  weather:()=>ipcRenderer.invoke('weather'),
   task:points=>ipcRenderer.invoke('task',points),
   versions:(action,source='')=>ipcRenderer.invoke('versions',action,source),
   controls:action=>ipcRenderer.invoke('controls',action),

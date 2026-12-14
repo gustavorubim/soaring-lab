@@ -8,7 +8,9 @@ files:
 extraResources:
   - from: engine
     to: engine
-    filter: ["*.py", "*.json"]
+    filter: ["*.py", "*.json", "*.cjs"]
+  - from: build/terrain
+    to: engine
   - from: aircraft/JS3
     to: aircraft/JS3
     filter: ["**/*.acf","**/*.afl","**/*.obj","**/*.png","!plugins/**"]

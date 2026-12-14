@@ -21,6 +21,16 @@ async function resolveRefs(): Promise<(number|undefined)[]> {
   const cell=await find(['soaringlab/lift/placed','soaringlab/lift/latitude','soaringlab/lift/longitude']).catch(()=>[undefined])
   return [...core,...lift,...mast, ...Array(4-mast.length).fill(undefined),...geo,...cell]
 }
+export async function weather(){
+  const names=['aircraft/wind_now_speed_msc','aircraft/wind_now_direction_degt',
+    'region/atmosphere_alt_levels_m','region/temperatures_aloft_deg_c','aircraft/wind_now_y_msc'].map(n=>'sim/weather/'+n)
+  const list:{name:string;id:number}[]=await query('datarefs?'+new URLSearchParams(names.map(name=>['filter[name]',name])))
+  const [speed,from,altitudes,temperatures,vertical]=await Promise.all(names.map(n=>{
+    const item=list.find(f=>f.name===n)
+    return item?query('datarefs/'+item.id+'/value'):null
+  }))
+  return Number.isFinite(speed)&&Number.isFinite(from)?{speed,from,altitudes,temperatures,vertical}:null
+}
 export async function status(){
   const ids=await resolveRefs()
   const [acf,paused,kt,alt,te,visible,active,mast,dcu,soc,kw,lat,lon,track,placed,cellLat,cellLon]=await Promise.all(ids.map(id=>id===undefined?null:query('datarefs/'+id+'/value')))
@@ -29,13 +39,21 @@ export async function status(){
   const cell=placed&&visible?{lat:cellLat,lon:cellLon}:null
   const cells=cell?[cell]:[]
   const field=visible==null?null:await trainingField().catch(()=>null)
+  let version=0,ceiling:number|null=null
   if(cell && field?.enabled){
     const names=Array.from({length:6},(_,i)=>['latitude','longitude'].map(d=>'soaringlab/lift/cell'+(i+2)+'/'+d)).flat()
     const list:{name:string;id:number}[]=await query('datarefs?'+new URLSearchParams(names.map(name=>['filter[name]',name])))
     const values=await Promise.all(names.map(n=>query('datarefs/'+list.find(f=>f.name===n)!.id+'/value')))
     for(let i=0;i<12;i+=2) cells.push({lat:values[i],lon:values[i+1]})
+    const optional=['soaringlab/lift/region_version','soaringlab/lift/ceiling_m']
+    const meta:{name:string;id:number}[]=await query('datarefs?'+new URLSearchParams(optional.map(name=>['filter[name]',name]))).catch(()=>[])
+    const [layout,top]=await Promise.all(optional.map(n=>{
+      const item=meta.find(f=>f.name===n)
+      return item?query('datarefs/'+item.id+'/value').catch(()=>null):null
+    }))
+    if(layout===1&&Number.isFinite(top)){version=layout;ceiling=top}
   }
-  return {name,paused:!!paused,ias:kt*1.852,alt,te:te*.00508,visible,active,mast,dcu,soc,kw,lat,lon,track,cell,cells,field:field?.enabled??null}
+  return {name,paused:!!paused,ias:kt*1.852,alt,te:te*.00508,visible,active,mast,dcu,soc,kw,lat,lon,track,cell,cells,version,ceiling,field:field?.enabled??null}
 }
 async function trainingField(){
   const [item]=await query('datarefs?filter%5Bname%5D=soaringlab/lift/field')

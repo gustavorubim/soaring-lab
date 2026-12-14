@@ -15,6 +15,9 @@ const packaged = process.argv[2] === '--packaged'
 if (packaged) {
   const root = target[1]
   const manifest = JSON.parse(await readFile(join(root, 'aircraft/manifest.json'), 'utf8'))
+  for(const terrainFile of ['terrain.cjs','openjpegwasm_decode.js','openjpegwasm_decode.wasm']){
+    await access(join(root,'engine',terrainFile))
+  }
   if (manifest.platform !== process.platform) throw Error('Incorrect platform in manifest')
   for (const file of manifest.files) {
     const data = await readFile(join(root, 'aircraft/JS3', file.path))
@@ -52,6 +55,7 @@ const args = [...(dev ? ['.'] : []), '--check-replay']
 if (process.env.CI && process.platform !== 'darwin') args.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader')
 if (process.argv.includes('--software-preview')) args.push('--software-preview')
 if (process.argv.includes('--check-mirror')) args.push('--check-mirror')
+if (process.argv.includes('--check-terrain')) args.push('--check-terrain')
 const app = spawn(exe, args, {
   stdio: 'inherit',
   windowsHide: true,
