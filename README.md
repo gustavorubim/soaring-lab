@@ -6,7 +6,7 @@
 
 [![JS3 RES climbing away from Adelaide with the electric motor extended in X-Plane 12](docs/preview/JS3-RES-launch.webp)](docs/JS3-RES-launch.png)
 
-[**Get started**](#start-here) · [**Test an XCSoar build**](#flight-computer-and-local-development) · [**Flight data**](aircraft/flight/benchmark/report.md) · [**Builds**](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml) · [**Roadmap**](STATUS.md)
+[**Get started**](#start-here) · [**Test an XCSoar build**](#flight-computer-and-local-development) · [**Flight data**](aircraft/flight/benchmark/report.md) · [**Builds**](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml) · [**Roadmap**](STATUS.md) · [**Condor comparison**](docs/condor-gap-analysis.md)
 
 | In the cockpit | Finding the core |
 | --- | --- |
