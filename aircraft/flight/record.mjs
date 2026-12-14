@@ -13,7 +13,7 @@ export const fields = {
   on_ground: "sim/flightmodel/failures/onground_any",
   tow: "sim/flightmodel2/misc/tow_in_progress",
   mass_kg: "sim/flightmodel/weight/m_total",
-  ballast_kg: "sim/flightmodel/weight/m_jettison",
+  ballast_kg: "sim/flightmodel/weight/m_stations",
   latitude_deg: "sim/flightmodel/position/latitude",
   longitude_deg: "sim/flightmodel/position/longitude",
   msl_m: "sim/flightmodel/position/elevation",
@@ -132,7 +132,7 @@ async function capture(seconds) {
     const ref = data.find((item) => item.name === name);
     if (!Number.isSafeInteger(ref?.id)) throw new Error("Missing dataref " + name);
     ids[key] = ref.id;
-    return ref.value_type.endsWith("_array") ? { id: ref.id, index: 0 } : { id: ref.id };
+    return ref.value_type.endsWith("_array") ? { id: ref.id, index: key === "ballast_kg" ? 1 : 0 } : { id: ref.id };
   });
   const read = frameReader(ids);
   const samples = [];

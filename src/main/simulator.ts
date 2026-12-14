@@ -1,3 +1,4 @@
+import {fields,validDay,windProfile,type Day,type Sky} from '../shared/sky.ts'
 import type { Setup } from '../shared/types'
 const endpoint = 'http://127.0.0.1:8086/api/v3/'
 async function query(path: string, method='GET', data?: unknown) {
@@ -53,7 +54,9 @@ export async function status(){
     }))
     if(layout===1&&Number.isFinite(top)){version=layout;ceiling=top}
   }
-  return {name,paused:!!paused,ias:kt*1.852,alt,te:te*.00508,visible,active,mast,dcu,soc,kw,lat,lon,track,cell,cells,version,ceiling,field:field?.enabled??null}
+  const sky=visible && field?.enabled?await readSky().catch(()=>null):null
+  if(sky?.dynamic)ceiling=sky.base
+  return {sky,name,paused:!!paused,ias:kt*1.852,alt,te:te*.00508,visible,active,mast,dcu,soc,kw,lat,lon,track,cell,cells,version,ceiling,field:field?.enabled??null}
 }
 async function trainingField(){
   const [item]=await query('datarefs?filter%5Bname%5D=soaringlab/lift/field')
@@ -92,17 +95,131 @@ export async function assist(mode: number){
   await set(5,Number(mode>0))
   if(mode===2)await set(6,1)
 }
+const skyKeys=['dynamic','peak','base','period','gust','seed','wind','from','hints','elapsed','updraft','roll_nm','wave','heat','lee_ms']
+async function paths(prefix:string,keys:string[]){
+  const found:{id:number;name:string}[]=await query('datarefs?'+new URLSearchParams(keys.map(k=>['filter[name]',prefix+k])))
+  return Object.fromEntries(keys.map(k=>{
+    const entry=found.find(r=>r.name===prefix+k)
+    if(!entry)throw Error('Missing '+k+'. Update both JS3s from Hangar.')
+    return [k,'datarefs/'+entry.id+'/value']
+  }))
+}
+const skyPaths=()=>paths('soaringlab/lift/',skyKeys)
+async function readSky(){
+  const keys=await skyPaths()
+  const values=await Promise.all(skyKeys.map(k=>query(keys[k])))
+  return Object.fromEntries(skyKeys.map((k,i)=>[k,values[i]])) as Sky
+}
+let changing=false
+export async function setDay(d:Day|null){
+  if(changing)throw Error('Weather update in progress')
+  if(d!==null&&!validDay(d))throw Error('Invalid weather settings')
+  changing=true
+  try{
+    const live=await status()
+    if(!/^JS3(_RES)?\.acf$/i.test(live.name)||live.field==null)throw Error('Load a Soaring Lab JS3 first.')
+    const keys=await skyPaths()
+    await assist(0)
+    await query(keys.dynamic,'PATCH',0)
+    await query(keys.hints,'PATCH',0)
+    if(!d)return
+    const prefix='sim/weather/region/'
+    const wx=await paths(prefix,['wind_altitude_msl_m','change_mode','update_immediately','thermal_rate_ms',
+      'wind_speed_msc','wind_direction_degt','turbulence','cloud_type','cloud_coverage_percent','cloud_base_msl_m','cloud_tops_msl_m'])
+    const profile=windProfile(d,await query(wx.wind_altitude_msl_m))
+    const values:Record<string,number|number[]>={change_mode:3,update_immediately:1,thermal_rate_ms:0,...profile}
+    const old=await Promise.all(Object.keys(values).map(k=>query(wx[k])))
+    const rollback=Object.fromEntries(Object.keys(values).map((k,i)=>[k,old[i]]))
+    try{
+      for(const [k,v] of Object.entries(values))await query(wx[k],'PATCH',v)
+      for(const k of fields)if(k!=='cover')await query(keys[k],'PATCH',d[k])
+      await query(keys.dynamic,'PATCH',1)
+      const check=await readSky()
+      if(check.dynamic!==1||fields.some(k=>k!=='cover'&&check[k]!==d[k]))throw Error('Plugin did not accept the weather settings.')
+      await placeField()
+      await query(wx.update_immediately,'PATCH',rollback.update_immediately)
+    }catch(error){
+      await assist(0).catch(()=>{})
+      let failed=false
+      for(const [k,v] of Object.entries(rollback).reverse())await query(wx[k],'PATCH',v).catch(()=>{failed=true})
+      for(const k of ['dynamic','hints'])await query(keys[k],'PATCH',0).catch(()=>{failed=true})
+      throw Error(failed?'Partial update. Check weather in X-Plane.':String(error))
+    }
+  }finally{changing=false}
+}
+export async function changeHints(n:number){
+  if(!Number.isInteger(n)||n<0||n>2)throw Error('Invalid hints mode')
+  const keys=await skyPaths()
+  if(!await query(keys.dynamic))throw Error('Apply a soaring day first.')
+  await query(keys.hints,'PATCH',n)
+}
 export async function launch(s: Setup){
+  const water=s.water??0
+  if(!Number.isInteger(water)||water<0||water>(s.acf==='JS3'?158:55))throw Error('Invalid ballast mass')
   if(!['runway','air'].includes(s.start)||!['vfr_few_clouds','vfr_scattered'].includes(s.weather)
     ||!['JS3','JS3_RES'].includes(s.acf)||!Number.isInteger(s.thermal)||s.thermal<0||s.thermal>800
     ||!['YPAD','LIMW'].includes(s.site)) throw Error('Unsupported flight setup')
   const adelaide=s.site==='YPAD'
+  // Keep the initial lift coefficient similar across wing loadings.
+  const airspeed=34*Math.sqrt(((s.acf==='JS3'?398:480)+water)/398)
   const start=s.start==='runway'?{runway_start:{airport_id:s.site,runway:adelaide?'23':'09'}}:
     {lle_air_start:{latitude:adelaide?-34.6:45.738,longitude:adelaide?138.8:7.37,
-       elevation_in_meters:adelaide?2100:2850,heading_true:98,speed_in_meters_per_second:34,pitch_in_degrees:1.5}}
-  await query('flight','POST',{...start,aircraft:{path:'Aircraft/Soaring Lab/JS3/'+s.acf+'.acf'},
+       elevation_in_meters:adelaide?2100:2850,heading_true:98,speed_in_meters_per_second:airspeed,pitch_in_degrees:1.5}}
+  const path='Aircraft/Soaring Lab/JS3/'+s.acf+'.acf'
+  await query('flight','POST',{...start,aircraft:{path},
     time_enum:'day',engine_status:{all_engines:{running:s.acf==='JS3_RES'}},
-    weight:{payload_weight_in_kilograms:[80,0,0,0,0,0,0,0,0],fueltank_weight_in_kilograms:Array(9).fill(0),jettisonable_weight_in_kilograms:0},
+    weight:{payload_weight_in_kilograms:[80,water,0,0,0,0,0,0,0],fueltank_weight_in_kilograms:Array(9).fill(0),jettisonable_weight_in_kilograms:0},
     weather:{definition:s.weather,vertical_speed_in_thermal_in_feet_per_minute:s.thermal,wave_height_in_meters:0,
       wave_direction_in_degrees:0,terrain_state:'dry',variation_across_region_percentage:0,evolution_over_time_enum:'static'}})
+  if(s.start==='air')await prepareGlide(path)
+  if(water){
+    const ids=await paths('sim/',['flightmodel/weight/m_stations','flightmodel2/misc/cg_offset_z'])
+    const weights=await query(ids['flightmodel/weight/m_stations'])
+    const cg=await query(ids['flightmodel2/misc/cg_offset_z'])
+    if(!Number.isFinite(weights?.[1])||Math.abs(weights[1]-water)>.05||!Number.isFinite(cg)||Math.abs(cg)>.005)
+      throw Error('Ballast or balance mismatch. Update the aircraft in Hangar before flying.')
+  }
+}
+
+// X-Plane defaults to the first (-4°) detent and can load with spoilers out.
+// Set the same neutral configuration used in the reciprocal glide tests once,
+// before handoff. Leave the yoke and hardware assignments alone.
+async function startCommand(name:string){
+  const [cmd]=await query('commands?filter%5Bname%5D=sim/'+name)
+  if(!cmd)throw Error('Pause the flight and check flaps and spoilers.')
+  const result=await fetch(endpoint+'command/'+cmd.id+'/activate',{method:'POST',body:'{"duration":0}',
+    headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(5000),redirect:'error'})
+  if(!result.ok)throw Error('Pause the flight and check flaps and spoilers.')
+}
+
+async function prepareGlide(path:string){
+  await startCommand('operation/pause_on')
+  const desired={speedbrake_ratio:0,flap_handle_request_ratio:.4,elevator_trim:0}
+  const control=await paths('sim/cockpit2/controls/',Object.keys(desired))
+  const ids=await paths('sim/',['aircraft/view/acf_relative_path','time/paused'])
+  const loaded=async()=>Buffer.from(await query(ids['aircraft/view/acf_relative_path']),'base64')
+    .toString().split('\0')[0].replaceAll('\\','/')
+  for(let i=0;i<10;i++){
+    await new Promise(resolve=>setTimeout(resolve,100))
+    if(await loaded()!==path || !(await query(ids['time/paused'])))continue
+    for(const [key,value] of Object.entries(desired))await query(control[key],'PATCH',value)
+    // X-Plane reapplies the glider spoiler default on the first live frames
+    // of a same-aircraft reload, even if the paused handle read back zero.
+    try{
+      await startCommand('operation/pause_off')
+      await new Promise(resolve=>setTimeout(resolve,420))
+      if(await loaded()!==path)throw Error('Aircraft changed during air start.')
+      await startCommand('flight_controls/speed_brakes_up_all')
+      await query(control.speedbrake_ratio,'PATCH',0)
+      await new Promise(resolve=>setTimeout(resolve,200))
+    }finally{await startCommand('operation/pause_on')}
+    if(!await query(ids['time/paused']))throw Error('Pause X-Plane and check the flight controls.')
+    for(const [key,value] of Object.entries(desired)){
+      const current=await query(control[key])
+      if(!Number.isFinite(current)||Math.abs(current-value)>.01)
+        throw Error('Check flap position 3, stowed spoilers and neutral trim before resuming.')
+    }
+    return
+  }
+  throw Error('Air start unconfirmed. Check the loaded aircraft, pause, flaps and spoilers.')
 }

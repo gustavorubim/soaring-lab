@@ -17,6 +17,7 @@ export function LiftMap({fix}:{fix:Fix}){
     })
   },[fix])
   if(!fix.visible)return null
+  if(fix.sky?.dynamic)return <p>{fix.active?'Lift and sink active':'Forces off'} · {fix.sky.updraft.toFixed(2)} m/s applied. See Planner for the evolving field.</p>
   const cell=fix.cell
   const origin=cell?{lat:(cell.lat+fix.lat)/2,lon:(cell.lon+fix.lon)/2}:fix
   const dist=cell?Math.hypot(...vector(fix,cell)):0

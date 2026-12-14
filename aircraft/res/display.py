@@ -34,7 +34,30 @@ def row(n,field,choices,start,step,color):
         # OBJ8 drawing starts enabled. A show alone draws every LCD value.
         commands.extend(['ANIM_begin',f'ANIM_hide -100000 {lo-.00001} {ref}{field}',
                         f'ANIM_hide {hi} 100000 {ref}{field}'])
-        quad(-.179,-.04375-n*.0075,.00785,.044,.0075,label(start+i,text,color))
+        # The RES controller sits immediately left of the portrait computer.
+        crop=label(start+i,text,color)
+        l,t,r,b=crop
+        if field=='battery_percent':
+            draw.rectangle(crop,'#06110c')
+            for k in range(2):
+                left=l+k*167
+                draw.rounded_rectangle((left,t+3,left+162,b-3),7,'#173020',outline='#dce7da',width=3)
+                if i:draw.rectangle((left+4,t+7,left+4+int(154*i/20),b-7),'#458a19' if i>4 else '#ac4717')
+                draw.text((left+81,t+39),f'{5*i}%',font=font,anchor='mm',fill='white',stroke_width=2,stroke_fill='#12210b')
+        if field in ('rpm','kw'):
+            draw.rectangle(crop,'#0a100f',outline='#b1bfb9',width=2)
+            if i:draw.rectangle((l+3,t+3,l+3+min(326,round(326*i/(40 if field=='kw' else 50))),b-3),'#346f1a')
+            draw.text((l+167,t+37),text,font=font,anchor='mm',fill='white',stroke_width=2,stroke_fill='#121c18')
+        if field=='status':
+            draw.rectangle(crop,'#080e10')
+            draw.line([(l+10,b-9),(l+68,b-9)],'#becbd4',5)
+            raised=i in (3,4,5,6)
+            tip=(l+29,t+16) if raised else (l+67,b-14)
+            draw.line([(l+29,b-10),tip],'#d8e0e5',6)
+            if raised:draw.line([(l+10,t+28),(l+48,t+5)],'#c4fcff',4)
+            draw.text((l+201,t+39),text,font=ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf',35),anchor='mm',
+                      fill='#aff577' if i in (2,4,5) else color)
+        quad(-.106,-.0415-n*.009,.00785,.047,.009,crop)
         commands.append('ANIM_end')
 
 commands.extend(['ANIM_begin','ANIM_hide -1 0.5 '+ref+'status'])
@@ -44,10 +67,10 @@ row(2,'rpm',[f'RPM   {x*100:4d}' for x in range(51)],29,100,'#e9f5ff')
 row(3,'kw',[f'MOT  {x:2d} kW' for x in range(51)],80,1,'#8dd6fc')
 commands.extend(['ANIM_end','ATTR_draw_disable'])
 for x,y,w,h,name,tip in [
-    (-.191,-.035,.018,.017,ref+'master','RES master power'),
-    (-.167,-.035,.018,.017,ref+'pylon','Extend or retract pylon at idle'),
-    (-.185,-.080,.012,.015,'sim/engines/throttle_down','Decrease power'),
-    (-.173,-.080,.012,.015,'sim/engines/throttle_up','Increase power')]:
+    (-.160,-.009,.022,.026,ref+'master','RES master power'),
+    (-.106,-.032,.035,.014,ref+'pylon','Extend or retract pylon at idle'),
+    (-.116,-.081,.018,.014,'sim/engines/throttle_down','Decrease power'),
+    (-.096,-.081,.018,.014,'sim/engines/throttle_up','Increase power')]:
     commands.append('ATTR_manip_command hand '+name+' '+tip)
     quad(x,y,.026,w,h,(0,0,1,1))
 commands.extend(['ATTR_manip_none','ATTR_draw_enable'])
@@ -90,7 +113,7 @@ def lcd(cx,cy,diam,tx,ty,radius):
         indices.extend((k,k+(j+1)%64+1,k+j+1))
     commands.append(f'TRIS {start+6} 192')
 
-def instruments():
+def instruments(res=False):
     commands.extend(['ANIM_begin','ANIM_hide 0 0 sim/cockpit2/switches/avionics_power_on'])
     # Circular blue total-energy indicator. Inner numbers are live.
     x,y,r=2570,540,495
@@ -139,18 +162,19 @@ def instruments():
     text(3740,1320,'GS',66,'#8af8da')
     text(3740,1775,'km/h',54,'#9ce3eb')
     draw.rectangle((3900,101,3990,180),'#ff6026')
-    quad(-.106,-.055,.0078,.048,.037,(3000,1200,3960,1940))
-    number(-.093,-.0535,[7,8,9],.010)
-    number(-.1157,-.0568,[10,11,12],.0085)
+    cx=-.179 if res else -.106
+    quad(cx,-.055,.0078,.044 if res else .048,.030 if res else .037,(3000,1200,3960,1940))
+    number(cx+.013,-.0535,[7,8,9],.010)
+    number(cx-.0097,-.0568,[10,11,12],.0085)
     for n in range(36):
         t=radians(10*n)
         key='sim/flightmodel/position/mag_psi'
         commands.extend(['ANIM_begin',f'ANIM_hide -5 {10*n} {key}',f'ANIM_hide {10*n+10} 365 {key}'])
-        quad(-.11575+.0109*sin(t),-.05675+.0109*cos(t),.0081,.0026,.0026,(3900,101,3990,180))
+        quad(cx-.00975+.0109*sin(t),-.05675+(.009 if res else .0109)*cos(t),.0081,.0026,.0026,(3900,101,3990,180))
         commands.append('ANIM_end')
     commands.append('ANIM_end')
 
-instruments()
+instruments(True)
 export('JS3_RES_cockpit.obj')
 verts.clear()
 indices.clear()

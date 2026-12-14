@@ -1,6 +1,7 @@
 // Aircraft-local training display for the Soaring Lab JS3 and JS3 RES.
 #include "cell.h"
 #include "region.h"
+#include "atmosphere.h"
 #include <XPLMDataAccess.h>
 #include <XPLMGraphics.h>
 #include <XPLMInstance.h>
@@ -17,7 +18,7 @@ namespace {
 using Ref = XPLMDataRef;
 struct Inputs {
     Ref px, py, pz, track, heading, groundSpeed, airspeed, kg, altitude, ground;
-    Ref replay, paused, seconds, te, force, power;
+    Ref replay, paused, seconds, te, force, power, roll, bank;
     bool init() {
         bool ok = true;
         auto find = [&](const char* n){
@@ -40,6 +41,8 @@ struct Inputs {
         seconds=find("sim/time/total_flight_time_sec");
         te=find("sim/cockpit2/gauges/indicators/total_energy_fpm");
         force=XPLMFindDataRef("sim/flightmodel/forces/faxil_plug_acf");
+        roll=XPLMFindDataRef("sim/flightmodel/forces/L_plug_acf");
+        bank=find("sim/flightmodel/position/phi");
         power=XPLMFindDataRef("sim/flightmodel/engine/ENGN_power");
         return ok;
     }
@@ -101,7 +104,7 @@ double version=0, ceiling=0;
 constexpr double north=111195.;
 double east=0;
 std::array<region::Offset,7> anchors{};
-struct Nearby { Point location{}; Marker symbol{}; };
+struct Nearby { region::Offset source{}; Point location{}; Marker symbol{}; };
 std::array<Nearby,81> local{};
 size_t count=0;
 Point lastRefresh{};
@@ -111,6 +114,64 @@ float lastSample=0,lastTime=0;
 std::string directory;
 std::string simulator;
 bool pureGlider=false;
+sky::Day day;
+int dynamicSky=0,hints=0;
+double elapsed=0,updraft=0,torque=0,epoch=0;
+struct Setting {
+    const char* name;
+    int *value,low,high;
+    Ref ref{};
+};
+Setting settings[]={
+    {"dynamic",&dynamicSky,0,1},{"peak",&day.peak,5,50},{"base",&day.base,600,5500},
+    {"period",&day.period,360,1800},{"gust",&day.gust,0,100},{"seed",&day.seed,1,9999},
+    {"wind",&day.wind,0,40},{"from",&day.from,0,359},{"hints",&hints,0,2},{"wave",&day.wave,0,1}
+};
+Ref elapsedRef{},updraftRef{},torqueRef{};
+int readSetting(void* ctx){return *static_cast<Setting*>(ctx)->value;}
+void writeSetting(void* ctx,int value){
+    auto& s=*static_cast<Setting*>(ctx);
+    if(!enabled||value<s.low||value>s.high)return;
+    if(s.value!=&hints && active)return;
+    if(s.value==&dynamicSky && value && !dynamicSky)epoch=lastTime;
+    *s.value=value;
+    refreshed=false;
+}
+bool showHints(){return hints==0 || (hints==1 && elapsed<90);}
+bool initialized=false;
+XPLMProbeRef probe{};
+Ref zLevels{},temps{},windNow{},windFrom{},sun{},heatRef{},waveRef{};
+double heat=1,wave=0,targetWave=0,nextProbe=0;
+void localWeather(Point pos,double now,double dt){
+    heat=sun?sky::heating(XPLMGetDataf(sun)):1.;
+    if(!probe||!temps||!zLevels||!windNow||!windFrom||!day.wave){
+        targetWave=wave=0;return;
+    }
+    if(now>=nextProbe){
+        nextProbe=now+.8;
+        targetWave=0;
+        double lat,lon,msl;
+        XPLMLocalToWorld(pos.x,pos.y,pos.z,&lat,&lon,&msl);
+        float z[13]{},temp[13]{};
+        const double speed=XPLMGetDataf(windNow);
+        const double bearing=sky::rad*XPLMGetDataf(windFrom);
+        if(speed>=10 && std::isfinite(bearing) && XPLMGetDatavf(temps,temp,0,13)==13 &&
+            XPLMGetDatavf(zLevels,z,0,13)==13){
+            for(int i=1;i<13;i++){
+                if(!(msl>=z[i-1]&&msl<=z[i]&&z[i]-z[i-1]>100))continue;
+                const double lapse=1000.*(temp[i-1]-temp[i])/(z[i]-z[i-1]);
+                targetWave=sky::leeWave(speed,lapse,pos.y,[&](double distance)->double{
+                    XPLMProbeInfo_t hit{};hit.structSize=sizeof(hit);
+                    auto result=XPLMProbeTerrainXYZ(probe,float(pos.x+distance*std::sin(bearing)),
+                        10000.f,float(pos.z-distance*std::cos(bearing)),&hit);
+                    return result==xplm_ProbeHitTerrain?hit.locationY:NAN;
+                });
+                break;
+            }
+        }
+    }
+    wave+=(targetWave-wave)*(1.-std::exp(-std::clamp(dt,0.,.25)/2.));
+}
 
 // Both XPLMGetPluginInfo and XPLMGetNthAircraftModel can supply absolute paths.
 // XPLMLoadObject requires an X-System-relative path.
@@ -136,6 +197,9 @@ bool ownAircraft() {
 void clear() {
     field=false;
     version=ceiling=0;
+    initialized=false;
+    wave=targetWave=nextProbe=0;heat=1;
+    elapsed=epoch=updraft=torque=0;
     refreshed=false;
     for(auto& item:local)item.symbol.clear();
     count=0;
@@ -220,6 +284,9 @@ Ref registerDegrees(const char* name,double& degrees) {
         nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,&degrees,nullptr);
 }
 void unregisterRefs() {
+    for(auto& s:settings)if(s.ref){XPLMUnregisterDataAccessor(s.ref);s.ref=nullptr;}
+    for(auto r:{elapsedRef,updraftRef,torqueRef,heatRef,waveRef})if(r)XPLMUnregisterDataAccessor(r);
+    elapsedRef=updraftRef=torqueRef=heatRef=waveRef=nullptr;
     for(auto& c:columns) {
         if(c.latRef)XPLMUnregisterDataAccessor(c.latRef);
         if(c.lonRef)XPLMUnregisterDataAccessor(c.lonRef);
@@ -235,19 +302,32 @@ void unregisterRefs() {
 // Keep only nearby markers instantiated. Reuse the same bounded pool as the
 // aircraft moves. Reproject from the geographic catalogue at flight altitude.
 bool refresh(Point pos) {
-    if(refreshed && separation(pos,lastRefresh)<200) return true;
+    static double drawnAt=-1;
+    static bool shown=false;
+    if(refreshed && separation(pos,lastRefresh)<200 && shown==showHints() &&
+        (!dynamicSky || (elapsed>=drawnAt && elapsed-drawnAt<.45)))return true;
+    drawnAt=elapsed;
+    shown=showHints();
     double lat,lon,alt;
     XPLMLocalToWorld(pos.x,pos.y,pos.z,&lat,&lon,&alt);
     if(!(std::abs(lat)<=90 && std::abs(lon)<=180 && std::isfinite(alt)))return false;
     const auto e=(lon-longitude)*east,n=(lat-latitude)*north;
     const int cx=int(std::round(e/region::pitch)),cy=int(std::round(n/region::pitch));
     const auto height=std::min(pos.y,pos.y+ceiling-alt);
-    auto display=[&](Marker& marker,Point p) {
+    auto display=[&](Marker& marker,Point p,region::Offset source) {
+        if(!shown){marker.clear();return true;}
+        if(dynamicSky){
+            const auto c=sky::evolve(day,source,elapsed,alt);
+            if(c.peak*heat<.08){marker.clear();return true;}
+            XPLMWorldToLocal(latitude+c.n/north,longitude+c.e/east,alt,&p.x,&p.y,&p.z);
+            return p.valid() && marker.place(3,p);
+        }
         p.y=height;
         return marker.place(3,p);
     };
-    if(!display(rings,center))return false;
-    for(auto& c:columns)if(!display(c.symbol,c.location))return false;
+    if(!display(rings,center,anchors[0]))return false;
+    size_t idx=1;
+    for(auto& c:columns)if(!display(c.symbol,c.location,anchors[idx++]))return false;
     size_t used=0;
     for(int y=cy-4;y<=cy+4;y++)for(int x=cx-4;x<=cx+4;x++) {
         region::Offset p{};
@@ -255,9 +335,10 @@ bool refresh(Point pos) {
         const double targetLon=longitude+p.east/east;
         if(std::abs(targetLon)>180)continue;
         auto& item=local[used++];
+        item.source=p;
         auto& at=item.location;
         XPLMWorldToLocal(latitude+p.north/north,targetLon,alt,&at.x,&at.y,&at.z);
-        if(!at.valid()||!display(item.symbol,at))return false;
+        if(!at.valid()||!display(item.symbol,at,p))return false;
     }
     for(size_t i=used;i<count;i++)local[i].symbol.clear();
     count=used;
@@ -267,11 +348,12 @@ bool refresh(Point pos) {
 }
 
 float tick(float,float,int,void*) {
+    torque=updraft=0;
     if (!visible) {
-        if (rings.obj) clear();
+        if (initialized) clear();
         return -1;
     }
-    if (rings.obj && !placed) {
+    if (initialized && !placed) {
         // A rapid off/on sequence can occur between successive flight loops.
         const auto requested=active;
         const auto multi=field;
@@ -288,16 +370,19 @@ float tick(float,float,int,void*) {
     const Point pos{XPLMGetDatad(data.px),XPLMGetDatad(data.py),XPLMGetDatad(data.pz)};
     const float now=XPLMGetDataf(data.seconds);
     if (!pos.valid() || !std::isfinite(now) || now<lastTime ||
-        (rings.obj && separation(pos,previous)>350.0)) {
+        (initialized && separation(pos,previous)>350.0)) {
         clear(); // Also handles large teleports and local origin changes.
         return -1;
     }
+    const double deltaTime=now-lastTime;
     lastTime=now;
     previous=pos;
-    if (!rings.obj) {
+    if (!initialized) {
+        initialized=true;
+        epoch=now;
         const float direction=XPLMGetDataf(now>1 && XPLMGetDataf(data.groundSpeed)>5?data.track:data.heading);
         center=ahead(pos,direction);
-        if (!center.valid() || !rings.place(3,center)) {
+        if (!center.valid() || (showHints() && !rings.place(3,center))) {
             clear();
             return -1;
         }
@@ -319,7 +404,7 @@ float tick(float,float,int,void*) {
             for(auto& c:columns) {
                 c.location={center.x+c.forward*dx-c.right*dz,center.y,center.z+c.forward*dz+c.right*dx};
                 XPLMLocalToWorld(c.location.x,c.location.y,c.location.z,&c.lat,&c.lon,&altitude);
-                if(!(std::abs(c.lat)<=90 && std::abs(c.lon)<=180) || !c.symbol.place(3,c.location)) {
+                if(!(std::abs(c.lat)<=90 && std::abs(c.lon)<=180) || (showHints() && !c.symbol.place(3,c.location))) {
                     clear();
                     return -1;
                 }
@@ -330,12 +415,19 @@ float tick(float,float,int,void*) {
         lastSample=now;
     }
 
+    elapsed=std::max(0.,now-epoch);
+    if(!version && (dynamicSky || hints)){clear();return -1;}
+    if(!showHints() && refreshed){
+        for(auto& m:trail) if(m.obj)m.clear();
+        pending.fill(Sample{});
+    }
+    if(dynamicSky && version)localWeather(pos,now,deltaTime);
     if(version && !refresh(pos)){clear();return -1;}
     const bool airborne=XPLMGetDatai(data.ground)==0;
     const auto tas=XPLMGetDataf(data.airspeed);
     float watts=0;
     const bool powerKnown=pureGlider || (data.power && XPLMGetDatavf(data.power,&watts,0,1)==1 && std::isfinite(watts));
-    if (airborne && now-lastSample>=.7f) {
+    if (showHints() && airborne && now-lastSample>=.7f) {
         lastSample=now;
         const auto te=XPLMGetDataf(data.te)*.00508f;
         if (std::isfinite(te) && (!powerKnown || watts<300)) {
@@ -374,7 +466,32 @@ float tick(float,float,int,void*) {
         auto amount=contribution(center);
         if(field)for(const auto& c:columns)amount=std::max(amount,contribution(c.location));
         for(size_t i=0;i<count;i++)amount=std::max(amount,contribution(local[i].location));
-        if (amount>0) {
+        if(dynamicSky){
+            double lat,lon,msl;
+            XPLMLocalToWorld(pos.x,pos.y,pos.z,&lat,&lon,&msl);
+            const double e=(lon-longitude)*east,n=(lat-latitude)*north;
+            const double heading=XPLMGetDataf(data.heading)*sky::rad;
+            const double extent=4.2*std::cos(XPLMGetDataf(data.bank)*sky::rad);
+            if(!std::isfinite(e+n+msl+heading+extent)||!(mass>100 && mass<1000)){
+                active=false;return -1;
+            }
+            sky::Air air;
+            auto include=[&](region::Offset p){
+                air.add(sky::evolve(day,p,elapsed,msl),e,n,extent*std::cos(heading),
+                    -extent*std::sin(heading),elapsed,day.gust);
+            };
+            for(auto p:anchors)include(p);
+            for(size_t i=0;i<count;i++)include(local[i].source);
+            const auto fade=sky::smooth((XPLMGetDataf(data.altitude)-75.)/90.);
+            amount=float(std::clamp((air.w*heat+wave)*fade*mass*9.80665/tas,-320.,650.));
+            updraft=amount*tas/(mass*9.80665);
+            if(data.roll && XPLMCanWriteDataRef(data.roll)){
+                auto prior=XPLMGetDataf(data.roll);
+                torque=air.moment(mass)*fade*heat;
+                if(std::isfinite(prior)&&torque!=0)XPLMSetDataf(data.roll,prior+float(torque));
+            }
+        }
+        if (amount!=0) {
             // X-Plane resets plugin contributions each frame. Preserve other publishers.
             float prior=XPLMGetDataf(data.force);
             if (std::isfinite(prior)) XPLMSetDataf(data.force,prior-amount);
@@ -386,6 +503,7 @@ void stop() {
     if (enabled) XPLMUnregisterFlightLoopCallback(tick,nullptr);
     enabled=false;
     unload();
+    if(probe){XPLMDestroyProbe(probe);probe=nullptr;}
 }
 } // namespace
 
@@ -395,6 +513,23 @@ PLUGIN_API int XPluginStart(char* name,char* signature,char* desc) {
     strcpy_s(desc,256,"JS3 measured energy trail and optional practice updraft.");
     XPLMEnableFeature("XPLM_USE_NATIVE_PATHS",1);
     if (!data.init()) return 0;
+    for(auto& s:settings){
+        const auto path=std::string("soaringlab/lift/")+s.name;
+        s.ref=XPLMRegisterDataAccessor(path.c_str(),xplmType_Int,1,readSetting,writeSetting,
+            nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,&s,&s);
+        if(!s.ref){unregisterRefs();return 0;}
+    }
+    zLevels=XPLMFindDataRef("sim/weather/region/atmosphere_alt_levels_m");
+    temps=XPLMFindDataRef("sim/weather/region/temperatures_aloft_deg_c");
+    windNow=XPLMFindDataRef("sim/weather/aircraft/wind_now_speed_msc");
+    windFrom=XPLMFindDataRef("sim/weather/aircraft/wind_now_direction_degt");
+    sun=XPLMFindDataRef("sim/graphics/scenery/sun_pitch_degrees");
+    heatRef=registerDegrees("soaringlab/lift/heat",heat);
+    waveRef=registerDegrees("soaringlab/lift/lee_ms",wave);
+    elapsedRef=registerDegrees("soaringlab/lift/elapsed",elapsed);
+    updraftRef=registerDegrees("soaringlab/lift/updraft",updraft);
+    torqueRef=registerDegrees("soaringlab/lift/roll_nm",torque);
+    if(!heatRef||!waveRef||!elapsedRef||!updraftRef||!torqueRef){unregisterRefs();return 0;}
     showRef=registerSwitch("soaringlab/lift/visible",visible);
     activeRef=registerSwitch("soaringlab/lift/active",active);
     placedRef=XPLMRegisterDataAccessor("soaringlab/lift/placed",xplmType_Int,0,
@@ -423,6 +558,7 @@ PLUGIN_API int XPluginEnable() {
     try {
         if (!load()) {unload(); return 0;}
     } catch (...) {unload(); return 0;}
+    probe=XPLMCreateProbe(xplm_ProbeY);
     XPLMRegisterFlightLoopCallback(tick,-1,nullptr);
     enabled=true;
     return 1;

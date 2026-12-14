@@ -2,7 +2,78 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {terrainOverlay,windAt,waveEnabled,ridgeEnabled,pixels,coreM,outerM,gateM} from '../src/shared/lift.ts'
 import {readFileSync} from 'node:fs'
+import {launch} from '../src/main/simulator.ts'
 
+test('ballast uses the balanced second station, scales starting speed and hands over paused',async t=>{
+  const setup={site:'YPAD',acf:'JS3',start:'air',thermal:0,water:158,weather:'vfr_few_clouds'}
+  let flight
+  const refs=new Map([['sim/time/paused',0],['sim/flightmodel2/misc/cg_offset_z',0]])
+  const ids=[]
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    const u=new URL(url)
+    assert.equal(u.origin,'http://127.0.0.1:8086')
+    const [type,id]=u.pathname.split('/').slice(3)
+    const name=ids[+id]
+    if(type==='flight'){
+      flight=JSON.parse(init.body).data
+      refs.set('sim/aircraft/view/acf_relative_path',Buffer.from(flight.aircraft.path).toString('base64'))
+      refs.set('sim/flightmodel/weight/m_stations',flight.weight.payload_weight_in_kilograms)
+    }else if(type==='command'){
+      if(name==='sim/operation/pause_off'){
+        refs.set('sim/time/paused',0)
+        refs.set('sim/cockpit2/controls/speedbrake_ratio',1)
+      }else if(name==='sim/operation/pause_on')refs.set('sim/time/paused',1)
+      else assert.equal(name,'sim/flight_controls/speed_brakes_up_all')
+    }else if(id===undefined){
+      return Response.json({data:u.searchParams.getAll('filter[name]').map(name=>({name,id:ids.push(name)-1}))})
+    }else if(init.method==='PATCH')refs.set(name,JSON.parse(init.body).data)
+    else return Response.json({data:refs.get(name)})
+    return new Response(null,{status:204})
+  })
+  await assert.rejects(launch({...setup,water:159}),/ballast/)
+  await assert.rejects(launch({...setup,acf:'JS3_RES',water:56}),/ballast/)
+  assert.equal(flight,undefined)
+  await launch(setup)
+  assert.deepEqual(flight.weight.payload_weight_in_kilograms,[80,158,0,0,0,0,0,0,0])
+  assert.equal(flight.weight.jettisonable_weight_in_kilograms,0)
+  assert.ok(Math.abs(flight.lle_air_start.speed_in_meters_per_second-40.19)<.05)
+  assert.equal(refs.get('sim/time/paused'),1)
+  assert.equal(refs.get('sim/cockpit2/controls/speedbrake_ratio'),0)
+  assert.equal(refs.get('sim/cockpit2/controls/flap_handle_request_ratio'),.4)
+  refs.set('sim/flightmodel2/misc/cg_offset_z',-.27)
+  await assert.rejects(launch({...setup,start:'runway'}),/balance mismatch/)
+})
+
+import {presets,evolve,windProfile,validDay,blind} from '../src/shared/sky.ts'
+test('thermal age, advection, altitude and visibility are separate from layout',()=>{
+  const points=[{lat:0,lon:0},{lat:.03,lon:-.04}]
+  const day={...presets['Club day'],elapsed:50}
+  const [core,other]=evolve(points,day,1700)
+  assert.ok(Math.abs(core.lon-.00023498477958)<1e-10&&Math.abs(core.peak-2.380645)<.00001)
+  assert.ok(Math.abs(other.width-111.46841)<.0001)
+  assert.deepEqual(evolve(points,{...day,hints:1},1700),[core,other])
+  assert.deepEqual(evolve(points,{...day,hints:2},1700),[])
+  assert.equal(blind({...day,elapsed:90,hints:1}),true)
+  assert.equal(evolve(points,day,2700).length,0)
+  assert.equal(evolve(points,{...day,heat:0},1700).length,0)
+  assert.equal(evolve(points,{...day,heat:.5},1700)[0].peak,core.peak*.5)
+  assert.ok(evolve(points,{...day,elapsed:100},1700)[0].lon>core.lon)
+  assert.ok(evolve(points,{...day,from:90},1700)[0].lon<0)
+  assert.ok(!evolve(points,{...day,elapsed:580},1700).some(c=>c.id===0))
+})
+test('weather settings validate every field and write complete X-Plane layer arrays',()=>{
+  for(const d of Object.values(presets)){
+    assert.ok(validDay(d))
+    const p=windProfile(d,Array.from({length:13},(_,i)=>i*500))
+    assert.equal(p.cloud_coverage_percent.length,3)
+    assert.equal(p.wind_speed_msc.length,13)
+    assert.ok(p.wind_speed_msc[12]>p.wind_speed_msc[0])
+    assert.ok(p.wind_direction_degt.every(z=>z>=0&&z<360))
+    for(const k of Object.keys(d))assert.equal(validDay({...d,[k]:NaN}),false)
+    assert.throws(()=>windProfile({...d,wind:41},Array(13).fill(0)))
+    assert.throws(()=>windProfile(d,[0]))
+  }
+})
 import {regionalCells} from '../src/shared/region.ts'
 import {range} from '../src/shared/task.ts'
 test('regional field follows the plugin version, independent of turnpoints',()=>{

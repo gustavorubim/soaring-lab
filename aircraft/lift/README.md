@@ -1,5 +1,7 @@
 # SoaringLift practice display
 
+See [soaring weather](../../docs/soaring-weather.md) for the optional time-varying field. The baseline tests below use the fixed field.
+
 This Windows aircraft plugin is local to the JS3 and JS3 RES. All switches
 default to off. Three integer datarefs can be set from the app.
 

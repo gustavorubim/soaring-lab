@@ -10,13 +10,21 @@
 
 | In the cockpit | Finding the core |
 | --- | --- |
-| [![The live XCSoar moving map on the JS3 center display above Adelaide](docs/preview/JS3-XCSoar.webp)](docs/JS3-XCSoar.png) | [![A JS3 approaching cyan practice rings in chase view](docs/preview/Thermal-chase.webp)](docs/Thermal-chase.png) |
+| [![The live XCSoar moving map on the JS3 center display above Adelaide](docs/RES-cockpit-02.png)](docs/RES-cockpit-02.png) | [![A JS3 approaching cyan practice rings in chase view](docs/preview/Thermal-chase.webp)](docs/Thermal-chase.png) |
 | Run the bundled XCSoar or bring your own build. The center screen mirrors the live flight computer. | Spot the cyan rings from the air. Fly through with markers alone, then repeat with practice lift enabled. |
 | **Hangar** | **Flight lab** |
 | [![The electric JS3 in the interactive desktop hangar](docs/preview/hangar.webp)](docs/hangar.png) | [![Flight lab showing the glider track and the practice core on a local map](docs/preview/lab.webp)](docs/lab.png) |
 | Inspect the pure glider and electric RES from any angle. [See the three-view drawing](docs/JS3-three-view.png). | Set the starting point and weather, then track your distance to the same practice cell you see in X-Plane. |
 
 **Development preview** · Captured in X-Plane 12.4.4 and the Soaring Lab desktop app. Select a screenshot for the full-resolution view. The full simulator integration currently requires Windows x64. See the [platform guide](docs/packaging.md) for macOS and Linux. This independent project is for simulation only and has no manufacturer endorsement.
+
+## Fly a changing sky
+
+[**Configure a soaring day**](docs/soaring-weather.md) in Flight lab. Follow a moving core in Planner, feel the sink at its edge, then switch to **Blind** and try to centre using the variometer. The four presets change X-Plane weather. Simulated lift and roll require **Practice lift**.
+
+[![Wind, clouds, thermal cycle and training hints in Flight lab](docs/soaring-weather.png)](docs/soaring-weather.png)
+
+The [six reciprocal glide runs](aircraft/flight/benchmark/report.md) at 398 kg now fall within 4.4% of the XCSoar reference at the three speeds tested. This preview still needs validation at other weights and flap settings. See [open issues](STATUS.md) before flying.
 
 ## Fly without a task
 
@@ -56,14 +64,14 @@ Select **Preview** to vary wind direction, speed and stability on the map withou
 
 ## Start here
 
-1. Download the `desktop-windows-2022` artifact from a successful [desktop workflow](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml) while signed in to GitHub, or [build locally](docs/packaging.md). Extract and run `Soaring-Lab-0.1.0-x64-Setup.exe`. This unsigned build includes Electron, Python, XCSoar, both aircraft and the Windows aircraft plugins.
+1. Download the `desktop-windows-2022` artifact from a successful [desktop workflow](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml) while signed in to GitHub, or [build locally](docs/packaging.md). Extract and run `Soaring-Lab-0.2.0-x64-Setup.exe`. This unsigned build includes Electron, Python, XCSoar, both aircraft and the Windows aircraft plugins.
 2. Close X-Plane. In **Hangar → Install & manage**, choose the X-Plane 12 root folder and confirm **Install**. Both aircraft go in `Aircraft/Soaring Lab/JS3`. Opening the same menu again verifies the files.
 3. Start X-Plane and open **Flight lab**. Choose Adelaide, few clouds, thermals off and a runway for the RES or an airborne start for the pure glider. Confirm the flight replacement. Aosta requires local scenery. The connection uses X-Plane's local Web API v3 on port 8086.
 4. Choose **Panel view** for a closer look at the instruments. **Forward view** restores the normal view. The [flight guide](aircraft/flight/README.md) lists the available flap, wheel, trim, speedbrake and release controls. Hardware assignments remain yours.
 
 ### Keep your paint and preferences
 
-For a Windows aircraft-only installation, extract `SoaringLab-JS3-0.1.0.zip` into an empty `Aircraft/Soaring Lab` folder. The aircraft can fly without the desktop app. Launch the app when you want to manage XCSoar or the training cell.
+For a Windows aircraft-only installation, extract `SoaringLab-JS3-0.2.0.zip` into an empty `Aircraft/Soaring Lab` folder. The aircraft can fly without the desktop app. Launch the app when you want to manage XCSoar or the training cell.
 
 After updating the desktop app, use **Install & manage → Repair / update** to apply aircraft changes. The app verifies the staged files before switching folders. It carries over additional files such as liveries and preferences. Edits to bundled files, including repainted default textures, stay in the previous folder under `Output/Soaring Lab/backups`.
 
@@ -71,7 +79,7 @@ After updating the desktop app, use **Install & manage → Repair / update** to 
 
 ## Electric self-launch in the simulation
 
-With JS3 RES selected, use an engines-running runway start and keep the throttle at idle. There are two switches above the lower-left display. Use the left one for **RES master**. Wait for the self-test to reach STANDBY. Use the right switch for **Extend / retract**. At READY the throttle controls the electric motor. The left and right halves of the knob below the display decrease and increase the throttle. Flight lab offers the same master and mast commands. X-Plane bindings are `soaringlab/res/master` and `soaringlab/res/pylon`.
+With JS3 RES selected, use an engines-running runway start and keep the throttle at idle. Click the red guard for **RES master**. Wait for the self-test to reach STANDBY. Click the switch above the power display just left of XCSoar for **Extend / retract**. At READY the throttle controls the electric motor. The left and right halves of the knob below the display decrease and increase the throttle. Flight lab offers the same master and mast commands. X-Plane bindings are `soaringlab/res/master` and `soaringlab/res/pylon`.
 
 For the scripted test we used 480 kg, the fifth flap setting, stowed spoilers and wheel brake released. At idle, command retraction and wait for STANDBY before switching off. The simulator must be unpaused for the mechanism to move. The mast takes about six simulated seconds each way plus blade indexing time.
 
@@ -87,7 +95,7 @@ To test a fork, close the XCSoar window and choose **Flight lab → Run local bu
 
 ## Lift experiments
 
-The weather selector sets native X-Plane thermal strength when loading a flight. **Markers** adds cyan rings for nearby practice columns, including the first one 800 m ahead, plus a trail of measured total-energy climb (green), sink (amber) and near-neutral segments (gray). It cannot locate native thermal cores. **Practice lift** also applies a bounded forward force equivalent to a maximum of 2 m/s of energy gain at the center. It is an experimental energy approximation. It does not reproduce a vertical gust or roll effects. Keep it off for performance testing. The [lift source](aircraft/lift) includes the engagement conditions and tests.
+With the default fixed field, the weather selector sets native X-Plane thermal strength when loading a flight. **Markers** adds cyan rings for nearby practice columns, including the first one 800 m ahead, plus a trail of measured total-energy climb (green), sink (amber) and near-neutral segments (gray). It cannot locate native thermal cores. **Practice lift** also applies a bounded forward force equivalent to a maximum of 2 m/s of energy gain at the center. It is an experimental energy approximation. It does not reproduce a vertical gust or roll effects. Keep it off for performance testing. The [lift source](aircraft/lift) includes the engagement conditions and tests.
 
 Turn markers on and unpause briefly to place the cell. Flight lab plots the first core and your track on a north-up local map. Planner shows the entire field. To display the seven circuit anchors in XCSoar, open XCSoar after placement and zoom in to 10 km or closer. SIM Thermal waypoints are a snapshot. Close and reopen XCSoar after moving or hiding the field. In X-Plane, nearby trail samples are delayed to keep the chase camera clear.
 

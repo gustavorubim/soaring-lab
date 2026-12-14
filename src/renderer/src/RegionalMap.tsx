@@ -1,4 +1,4 @@
-import {pixels,coreM,outerM,gateM,terrainOverlay,type Terrain,type Wind,type Layers} from '../../shared/lift'
+import {pixels,outerM,gateM,terrainOverlay,type Terrain,type Wind,type Layers} from '../../shared/lift'
 import {useEffect,useRef,useState,useMemo} from 'react'
 import type {Region,Geo,Turn} from '../../shared/task'
 import type {API} from '../../shared/types'
@@ -63,7 +63,7 @@ export function RegionalMap({base,home,live,trail,points,editing,add,focus,next,
   },[focus])
   useEffect(()=>{
     if(inspect&&live&&layers.thermals)fit([live,inspect])
-  },[inspect])
+  },[(inspect as {id?:number}|null)?.id??inspect])
   useEffect(()=>{
     if(lock&&live)pan(prev=>prev.lat===live.lat&&prev.lon===live.lon?prev:{lat:live.lat,lon:live.lon})
   },[lock,live])
@@ -143,7 +143,7 @@ export function RegionalMap({base,home,live,trail,points,editing,add,focus,next,
   const chosen=inspect&&cells.includes(inspect)?inspect:null
   const visible=useMemo(()=>{
     if(!layers.thermals||scale<18)return []
-    const margin=pixels(outerM,scale)+10
+    const margin=pixels(680,scale)+10
     const list:{c:Geo;i:number;x:number;y:number}[]=[]
     sources.forEach((c,i)=>{
       const [x,y]=xy(c)
@@ -155,7 +155,7 @@ export function RegionalMap({base,home,live,trail,points,editing,add,focus,next,
   const scaleBar=[.05,.1,.2,.5,1,2,5,10,20,50].filter(n=>n*scale<130).at(-1)||.05
   const all=free&&live?[live,...live.cells]:[home,...points,...(live?[live,...live.cells]:[])]
   const [hx,hy]=xy(home)
-  return <div className={'mapSurface'+(editing?' drawing':'')} ref={host} data-terrain={!!raster} data-scale={scale} data-sources={cells.length} data-map={base?'regional':'grid'}
+  return <div className={'mapSurface'+(editing?' drawing':'')} ref={host} data-terrain={!!raster} data-scale={scale} data-dynamic={!!live?.sky?.dynamic} data-sources={cells.length} data-map={base?'regional':'grid'}
     onPointerDown={e=>{
       if(e.button!==0||(e.target as Element).closest('button'))return
       e.currentTarget.setPointerCapture(e.pointerId)
@@ -206,18 +206,20 @@ export function RegionalMap({base,home,live,trail,points,editing,add,focus,next,
         <line x1={xy(live)[0]} y1={xy(live)[1]} x2={xy(chosen)[0]} y2={xy(chosen)[1]} stroke="#005d55" strokeWidth="2" strokeDasharray="6 4"/>
         <circle cx={xy(chosen)[0]} cy={xy(chosen)[1]} r={Math.max(10,pixels(outerM,scale)+4)} fill="none" stroke="#003632" strokeWidth="2"/>
       </g>}
-      {visible.map(({i,x,y})=>{
+      {visible.map(({i,x,y,c})=>{
+        const state=c as Partial<import('../../shared/sky').Thermal>
+        const coreM=state.width??100,outerM=state.width?4*coreM:300
         return <g key={i} className="thermal" transform={'translate('+x+','+y+')'}>
-          <title>Thermal {i+1} · 100 m core · 300 m outer radius</title>
-          <circle className="thermalEdge" r={pixels(outerM,scale)} fill="url(#bubble)" stroke="#008a7e" strokeWidth="1.6" strokeDasharray="4 3"/>
-          <circle className="thermalCore" r={pixels(coreM,scale)} fill="#00ac95" fillOpacity=".55" stroke="#007f71" strokeWidth="1.5"/>
+          <title>Thermal {(state.id??i)+1} · {Math.round(coreM)} m core {state.peak?'· '+state.peak.toFixed(1)+' m/s · '+(state.phase!<.23?'Growing':state.phase!>.61?'Fading':'Mature'):''}</title>
+          <circle className="thermalEdge" r={pixels(outerM,scale)} fill={state.peak?'#f6b55825':'url(#bubble)'} stroke={state.peak?'#aa651b':'#008a7e'} strokeWidth="1.6" strokeDasharray="4 3"/>
+          <circle className="thermalCore" r={pixels(coreM,scale)} fill="#00ac95" fillOpacity={state.peak?Math.min(.92,.18+state.peak*.19):.55} stroke="#007f71" strokeWidth="1.5"/>
           {scale>240&&<g className="radiusLabels">
-            <text x="6" y={-pixels(coreM,scale)-5}>100 m</text>
-            <text x="6" y={-pixels(outerM,scale)-5}>300 m</text>
+            <text x="6" y={-pixels(coreM,scale)-5}>{Math.round(coreM)} m</text>
+            <text x="6" y={-pixels(outerM,scale)-5}>{Math.round(outerM)} m</text>
           </g>}
           <circle r="6.2" fill="#006d63" stroke="white" strokeWidth="1.4"/>
           <path d="M-3 1L0 -3L3 1M0 -3V4" fill="none" stroke="white" strokeWidth="1.5"/>
-          {(scale>44||(free?labels.includes(i):i<7)||sources[i]===chosen)&&<text x="10" y="-9">T{i+1}</text>}</g>
+          {(scale>44||(free?labels.includes(i):i<7)||sources[i]===chosen)&&<text x="10" y="-9">{state.peak?state.peak.toFixed(1)+' m/s':'T'+(i+1)}</text>}</g>
       })}
       {layers.trail&&trail.map((p,i)=>{
         if(!i||range(p,trail[i-1])>.6)return null
@@ -235,7 +237,7 @@ export function RegionalMap({base,home,live,trail,points,editing,add,focus,next,
       {live&&<g transform={'translate('+xy(live).join(',')+') rotate('+live.track+')'}><path d="M0 -17L-12 12L0 7L12 12Z" fill="#0d2e50" stroke="white" strokeWidth="2.5"/></g>}
     </svg>
     {chosen&&live&&!editing&&<button className={'thermalReadout'+(next>=0?' aboveLeg':'')} onClick={()=>aim(null)}>
-      T{cells.indexOf(chosen)+1} · {Math.round(range(live,chosen)*1000)} m · {Math.round(bearing(live,chosen))%360}°T · {live.active?'Assist on':'Markers only'} ×
+      T{((chosen as {id?:number}).id??cells.indexOf(chosen))+1} · {Math.round(range(live,chosen)*1000)} m · {Math.round(bearing(live,chosen))%360}°T · {live.active?'Assist on':'Markers only'} ×
     </button>}
     <div className="mapTools">
       <button title="Zoom in" onClick={()=>zoom(clamp(scale*1.6))}><Plus/></button>

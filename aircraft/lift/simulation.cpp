@@ -17,6 +17,9 @@ static int conversions=0;
 static double mappedLat=45.7398123456789, mappedLon=7.3688987654321;
 
 extern "C" {
+XPLMProbeRef XPLMCreateProbe(XPLMProbeType){return &objects;}
+void XPLMDestroyProbe(XPLMProbeRef){}
+XPLMProbeResult XPLMProbeTerrainXYZ(XPLMProbeRef,float,float,float,XPLMProbeInfo_t*){return xplm_ProbeMissed;}
 void XPLMLocalToWorld(double x,double y,double z,double* lat,double* lon,double* altitude) {
     converted={x,y,z}; ++conversions;
     *lat=mappedLat; *lon=mappedLon; *altitude=750+y;
@@ -57,7 +60,7 @@ int XPLMGetDatai(Ref d) {return int(*static_cast<float*>(d));}
 float XPLMGetDataf(Ref d) {return *static_cast<float*>(d);}
 double XPLMGetDatad(Ref d) {return XPLMGetDataf(d);}
 int XPLMGetDatavf(Ref d,float* out,int,int) {*out=XPLMGetDataf(d);return 1;}
-void XPLMSetDataf(Ref d,float f) {assert(d==data.force);++writes;*static_cast<float*>(d)=f;}
+void XPLMSetDataf(Ref d,float f) {assert(d==data.force||d==data.roll);++writes;*static_cast<float*>(d)=f;}
 int XPLMCanWriteDataRef(Ref) {return 1;}
 Ref XPLMRegisterDataAccessor(const char* name,XPLMDataTypeID type,int writable,
     XPLMGetDatai_f getInt,XPLMSetDatai_f setInt,
@@ -66,7 +69,7 @@ Ref XPLMRegisterDataAccessor(const char* name,XPLMDataTypeID type,int writable,
     XPLMGetDatab_f,XPLMSetDatab_f,void* flag,void* writer) {
     assert(registered.emplace(name,flag).second);
     if (writable) {
-        assert(type==xplmType_Int && getInt==readSwitch && setInt==writeSwitch && flag==writer);
+        assert(type==xplmType_Int && flag==writer && ((getInt==readSwitch && setInt==writeSwitch)||(getInt==readSetting&&setInt==writeSetting)));
     } else {
         assert(!setInt && !setDbl && !writer);
         if (type==xplmType_Int) assert(getInt==readSwitch && flag==&placed);
@@ -86,7 +89,16 @@ int main(){
     auto step=[] {tick(0,0,0,nullptr);};
     char a[256],b[256],c[256];
     assert(XPluginStart(a,b,c) && XPluginEnable() && installed && objects==4);
-    assert(registered.size()==20);
+    assert(registered.size()==35);
+    set(sun,55);
+    assert(sky::heating(-2)==0 && sky::heating(25)<1);
+    auto ridge=[](double d){return 2000.-std::min(1400.,std::abs(4000-d)*.65);};
+    assert(sky::leeWave(17,6.5,2400,ridge)>1);
+    assert(sky::leeWave(8,6.5,2400,ridge)==0);
+    assert(sky::leeWave(17,9,2400,ridge)==0);
+    assert(sky::leeWave(17,6.5,2400,[](double){return NAN;})==0);
+    const auto check=sky::evolve(day,{0,0},50,1700);
+    assert(std::abs(check.peak-2.380645)<.00001 && std::abs(check.width-153.1939)<.0001);
     assert(registered.at("soaringlab/lift/placed")==placedRef);
     assert(registered.at("soaringlab/lift/latitude")==latRef);
     assert(registered.at("soaringlab/lift/longitude")==lonRef);
@@ -169,6 +181,35 @@ int main(){
         set(data.force,0);step();
     }
     assert(active && std::abs(XPLMGetDataf(data.force)+400*9.80665*2/30)<.001);
+    writeSwitch(activeRef,0);
+    writeSetting(&settings[6],0);
+    writeSetting(&settings[3],900);
+    writeSetting(&settings[4],0);
+    writeSetting(&settings[0],1);
+    writeSetting(&settings[8],2);
+    writeSwitch(activeRef,1);
+    set(data.force,0);step();
+    assert(!instances && active && placed && version==1);
+    // Fly back to the first anchor and cross its steep sides.
+    for(int i=1;i<=32;i++){
+        set(data.px,float(away.x+(center.x-away.x)*i/32));
+        set(data.pz,float(away.z+(center.z-away.z)*i/32));step();
+    }
+    set(data.px,float(center.x+100));step();
+    assert(torque>0 && updraft>0);
+    set(data.px,float(center.x-100));step();
+    assert(torque<0 && updraft>0);
+    set(data.px,float(center.x-255));step();assert(updraft<0);
+    const auto sink=updraft;
+    writeSetting(&settings[8],0);step();
+    assert(instances && updraft==sink);
+    writeSetting(&settings[1],49);assert(day.peak==26);
+    writeSetting(&settings[8],1);set(data.seconds,lastTime+100);step();
+    assert(!instances && active);
+    writeSwitch(activeRef,0);
+    writeSetting(&settings[8],0);
+    writeSetting(&settings[0],0);
+    writeSwitch(activeRef,1);
     set(data.force,0);set(data.altitude,75);step();assert(!active && XPLMGetDataf(data.force)==0);
     writeSwitch(showRef,0);step();assert(!field && !instances && !active && !count && !readDegrees(regionRef));
     writeSwitch(showRef,1);step();

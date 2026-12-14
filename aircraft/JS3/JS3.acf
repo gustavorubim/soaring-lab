@@ -21159,7 +21159,7 @@ P acf/_elev2_v2 999
 P acf/_elev_trim_time 5
 P acf/_file_writer_version 124400
 P acf/_fixed_max/0 264.554714622
-P acf/_fixed_max/1 0
+P acf/_fixed_max/1 348.330374252
 P acf/_fixed_max/2 0
 P acf/_fixed_max/3 0
 P acf/_fixed_max/4 0
@@ -21169,13 +21169,14 @@ P acf/_fixed_max/7 0
 P acf/_fixed_max/8 0
 P acf/_fixed_max/count 9
 P acf/_fixed_name/0 Pilot and trim weights
+P acf/_fixed_name/1 Wing water ballast
 P acf/_fixed_name/count 9
 P acf/_fixed_ref/0,0 0.000000000
 P acf/_fixed_ref/0,1 0.574146982
 P acf/_fixed_ref/0,2 7.808398950
 P acf/_fixed_ref/1,0 0
-P acf/_fixed_ref/1,1 0
-P acf/_fixed_ref/1,2 0
+P acf/_fixed_ref/1,1 0.574146982
+P acf/_fixed_ref/1,2 7.808398950
 P acf/_fixed_ref/2,0 0
 P acf/_fixed_ref/2,1 0
 P acf/_fixed_ref/2,2 0
@@ -21258,14 +21259,14 @@ P acf/_has_get_tow_new 1
 P acf/_hdng_max_full_def_KIAS 999
 P acf/_is_glider 1
 P acf/_is_glossy 1
-P acf/_jett_is_water 1
+P acf/_jett_is_water 0
 P acf/_jett_xyz/0 0
-P acf/_jett_xyz/1 1.338582677
+P acf/_jett_xyz/1 0.393700787
 P acf/_jett_xyz/2 7.808398950
 P acf/_jett_xyz/count 3
 P acf/_m_empty 701.069993748
 P acf/_m_fuel_max_tot 0
-P acf/_m_jett 348.330374252
+P acf/_m_jett 0
 P acf/_m_max 1322.773573109
 P acf/_manual_rad_gyr 0
 P acf/_manufacturer Jonker Sailplanes

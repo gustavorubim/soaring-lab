@@ -6,8 +6,12 @@
 #include <XPLMDataAccess.h>
 #include <XPLMProcessing.h>
 #include <XPLMUtilities.h>
+#include "audio.h"
 namespace {
 Mast mast;
+cockpit::Sound sound;
+XPLMDataRef flap,brake,wheel,tas,masterRef;
+float masterOn=0;
 XPLMDataRef deploy, phase, handle, motor, control, spin, clockRef, replay, paused;
 XPLMDataRef stateRef, socRef, rpmRef, kwRef, battery, speed, power;
 XPLMCommandRef masterCmd, mastCmd;
@@ -70,6 +74,8 @@ void identify() {
     active = _stricmp(name,"JS3_RES.acf")==0;
     if (!active) release();
     mast = {};
+    sound.reset();
+    masterOn=charge=rpm=kw=0;
     lastTime = -1;
 }
 float tick(float,float,int,void*) {
@@ -78,8 +84,12 @@ float tick(float,float,int,void*) {
     const float dt = lastTime < 0 ? 0.f : now-lastTime;
     lastTime = now;
     updateLCD();
+    if (XPLMGetDatai(replay)) { sound.reset();release();return -1.f; }
+    if (XPLMGetDatai(paused))sound.reset();
+    else if(dt>0 && flap && brake && wheel && tas)
+        sound.update(int(mast.status),rpm,XPLMGetDataf(tas),XPLMGetDataf(flap),
+            XPLMGetDataf(brake),XPLMGetDatai(wheel),dt);
     if (!active) return -1.f;
-    if (XPLMGetDatai(replay)) { release(); return -1.f; }
     if (!owner) {
         if (XPLMGetDatai(control)) return -1.f;
         XPLMSetDatai(control,1);
@@ -97,6 +107,7 @@ float tick(float,float,int,void*) {
     kw=std::max(0.f,first(power)*.001f);
     if (charge<=0) lever=0;
     if (!XPLMGetDatai(paused)) mast.step(dt, lever, angle);
+    masterOn=mast.master?1.f:0.f;
     XPLMSetDatavf(motor,&mast.demand,0,1);
     return -1.f;
 }
@@ -126,6 +137,12 @@ PLUGIN_API int XPluginStart(char* name,char* id,char* desc) {
         nullptr,nullptr,nullptr,nullptr);
     if(!lcdRef)return 0;
     if (!handle||!motor||!control||!spin||!clockRef||!replay||!paused) return 0;
+    sound.init();
+    flap=XPLMFindDataRef("sim/cockpit2/controls/flap_handle_request_ratio");
+    brake=XPLMFindDataRef("sim/cockpit2/controls/speedbrake_ratio");
+    wheel=XPLMFindDataRef("sim/cockpit2/controls/gear_handle_down");
+    tas=XPLMFindDataRef("sim/flightmodel/position/true_airspeed");
+    masterRef=expose("soaringlab/res/master_on",&masterOn);
     deploy=expose("soaringlab/res/deployment",&mast.deployment);
     phase=expose("soaringlab/res/angle",&mast.angle);
     stateRef=expose("soaringlab/res/status",&mast.status);
@@ -134,7 +151,7 @@ PLUGIN_API int XPluginStart(char* name,char* id,char* desc) {
     kwRef=expose("soaringlab/res/kw",&kw);
     masterCmd=XPLMCreateCommand("soaringlab/res/master","JS3 RES master power");
     mastCmd=XPLMCreateCommand("soaringlab/res/pylon","JS3 RES extend or retract pylon");
-    return deploy && phase && stateRef && socRef && rpmRef && kwRef && masterCmd && mastCmd;
+    return masterRef && deploy && phase && stateRef && socRef && rpmRef && kwRef && masterCmd && mastCmd;
 }
 PLUGIN_API int XPluginEnable() {
     lastTime=-1;
@@ -147,12 +164,15 @@ PLUGIN_API void XPluginReceiveMessage(XPLMPluginID sender,int msg,void* param) {
     if (sender==XPLM_PLUGIN_XPLANE && msg==XPLM_MSG_PLANE_LOADED && !param) identify();
 }
 PLUGIN_API void XPluginDisable() {
+    sound.reset();
     XPLMUnregisterCommandHandler(masterCmd,operate,1,nullptr);
     XPLMUnregisterCommandHandler(mastCmd,operate,1,nullptr);
     XPLMUnregisterFlightLoopCallback(tick,nullptr);
     release();
 }
 PLUGIN_API void XPluginStop() {
+    sound.reset();
+    XPLMUnregisterDataAccessor(masterRef);
     XPLMUnregisterDataAccessor(lcdRef);
     for(auto d:{stateRef,socRef,rpmRef,kwRef}) XPLMUnregisterDataAccessor(d);
     XPLMUnregisterDataAccessor(deploy);

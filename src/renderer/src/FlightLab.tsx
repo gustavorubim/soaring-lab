@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { PlaneTakeoff, Code2, Wind, Radio } from 'lucide-react'
 import type { API, Setup } from '../../shared/types'
 import './flight.css'
+import {SoaringDay} from './SoaringDay'
 import {LiftMap} from './LiftMap'
 
 const initial: Setup={acf:'JS3_RES',site:'YPAD',start:'runway',thermal:0,weather:'vfr_few_clouds'}
@@ -28,7 +29,7 @@ export function FlightLab() {
     finally{setBusy(false)}
   }
   const select=(key:keyof Setup,label:string,options:string[][])=>(
-    <label>{label}<select value={setup[key]} onChange={e=>edit({...setup,[key]:key==='thermal'?+e.target.value:e.target.value})}>
+    <label>{label}<select value={setup[key]??0} onChange={e=>edit({...setup,[key]:key==='thermal'||key==='water'?+e.target.value:e.target.value,...(key==='acf'?{water:0}:{})})}>
       {options.map(([value,title])=><option key={value} value={value}>{title}</option>)}
     </select></label>)
   const level=live?.active?2:live?.visible?1:0
@@ -48,15 +49,17 @@ export function FlightLab() {
       {Object.entries({panel:'Panel view',horizon:'Forward view',master:'RES master',pylon:'Extend / retract'}).map(([k,label],i)=>
         (i<2||live.name==='JS3_RES.acf')&&<button key={k} disabled={busy} onClick={()=>action(async()=>{await window.lab.controls(k);return ''})}>{label}</button>)}
     </div>}
+    <SoaringDay sky={live?.sky} alt={live?.alt} ready={live?.field!=null} busy={busy} run={action}/>
     <div className="columns">
       <section><h3><PlaneTakeoff/>New flight</h3>
         {select('acf','Aircraft',[['JS3_RES','JS3 RES · Electric'],['JS3','JS3 · Unpowered']])}
         {select('site','Location',[['YPAD','Adelaide · YPAD'],['LIMW','Aosta · LIMW']])}
         {select('start','Start',[['runway','Runway'],['air',setup.site==='YPAD'?'Airborne · 2,100 m':'Airborne · 2,850 m']])}
+        {select('water','Water ballast',(setup.acf==='JS3'?[0,25,50,75,100,125,158]:[0,25,50,55]).map(n=>[String(n),n+' kg']))}
         {select('weather','Sky',[['vfr_few_clouds','Few clouds'],['vfr_scattered','Scattered clouds']])}
         {select('thermal','Native thermals',[['0','Off'],['200','200 ft/min'],['400','400 ft/min'],['600','600 ft/min'],['800','800 ft/min']])}
         <p>Install both variants in Aircraft / Soaring Lab / JS3. Starting a flight replaces the current simulator session.</p>
-        <button className="primary" disabled={busy} onClick={()=>action(async()=>await window.lab.launch(setup)?'Flight sent to X-Plane.':'')}>Start flight</button>
+        <button className="primary" disabled={busy} onClick={()=>action(async()=>await window.lab.launch(setup)?(setup.start==='air'?'Paused · neutral flaps and trim, spoilers stowed. Resume in X-Plane.':'Flight sent to X-Plane.'):'')}>Start flight</button>
       </section>
       <section>
         <h3><Wind/>Lift display</h3>
@@ -71,7 +74,7 @@ export function FlightLab() {
           })}>{title}</button>)}</div>
         {live&&<LiftMap fix={live}/>}
         {!live?.visible&&<p>Markers trace total-energy climb and sink. Open Planner → Free flight for all practice thermals. Native thermal locations are unknown.</p>}
-        <p>Practice lift adds energy inside training thermals. Glide above 75 m AGL with the motor off to enable it. Select Off for performance testing.</p>
+        <p>Soaring weather adds lift, sink and roll cues. Glide above 75 m AGL with the motor off to enable it. Select Off for performance testing.</p>
         <h3><Code2/>XCSoar development</h3>
         <p>Close XCSoar, then select a trusted local build. It receives the same GPS and variometer feed.</p>
         <button className="local" disabled={busy} onClick={()=>action(window.lab.custom)}>Run local build…</button>

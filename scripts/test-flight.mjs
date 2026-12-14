@@ -50,7 +50,7 @@ if (mode === 'load') {
         latitude: -34.6,
         longitude: 138.8,
         elevation_in_meters: 2100,
-        heading_true: 98,
+        heading_true: process.argv[6]==='reverse'?278:98,
         speed_in_meters_per_second: ask?39.1:Number(process.argv[4]||33),
         pitch_in_degrees: ask?-.9:Number(process.argv[5]||1.5),
       },

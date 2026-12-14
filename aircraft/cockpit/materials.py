@@ -75,7 +75,7 @@ def finishes():
     for name,color,gloss,mat,metal in [
         ("leather",[35,49,62],92,grain*11,0),
         ("cloth",[70,82,95],76,grain*6+2*np.sin(x*2.1)*np.cos(y*1.9),0),
-        ("sill",[200,204,204],124,high*.99+.66*fleck(6),0),
+        ("sill",[114,137,161],139,high*.99+.66*fleck(6),0),
         ("pad",[45,49,56],71,high*1.21+grain*3.8,0),
         ("belt",[40,48,58],57,2*high+6*np.sin(y*1.87)*np.cos(x*1.28)+2*np.sin(x*.44),0),
         ("rubber",[31,34,39],69,high*2.33+3.3*fleck(4),0),
@@ -163,7 +163,7 @@ def make_materials():
     for i,(name,color,g,m) in enumerate([
         ("black","#12161b",84,0),("bezel","#2b343b",136,65),("alloy","#a1a8af",178,212),
         ("white",ICE,80,0),("orange",ACCENT,110,0),("blue","#007ddb",82,0),
-        ("red","#d72e27",90,0),("green","#14ad7d",91,0),("gold",GOLD,134,0),
+        ("red","#df2b20",182,0),("green","#14ad7d",91,0),("gold",GOLD,134,0),
         ("thread","#91a4b8",48,0),("bright","#dce4e7",215,185),("ink","#090e15",37,0),
         ("navy","#10253c",96,0),("steel","#566471",163,187),
         ("seam","#ad6745",47,0),("nickel","#d6d3c6",186,205),
@@ -226,7 +226,7 @@ def reference_face():
     distance=564-y-4.55*(119-6*((x-1024)/1006)**2-167*np.abs((x-1024)/1006)**3.4)
     shade*=1-.55*np.exp(np.minimum(0,distance)/130)
     grain=rng.normal(0,1.9,x.shape)
-    a=Image.fromarray(np.uint8((shade[:,:,None]*[159,171,188]+grain[:,:,None]).clip(0,255)))
+    a=Image.fromarray(np.uint8((shade[:,:,None]*[127,139,151]+grain[:,:,None]).clip(0,255)))
     d=ImageDraw.Draw(a)
     def tag(cx,cy,w,h):
         d.rounded_rectangle([coords(cx-w/2,cy+h/2),coords(cx+w/2,cy-h/2)],8,"#17202c",outline="#47546a",width=2)
@@ -234,7 +234,7 @@ def reference_face():
         d.text(coords(x,y),t,ICE,font(sz,"arialbd"),"mm")
     for cx,cy,title,sub in [
         (-97,72,"INSTR BUSBAR","1           2"),(94,73,"VARIO   ELEC","AUDIO    SELECT"),
-        (-166,-4,"MASTER","JET    ELECT")]:
+        (-166,-4,"MASTER","12V    ELECT")]:
         tag(cx,cy,39,25)
         text(cx,cy+8,title,14)
         text(cx,cy+3.8,sub,13)

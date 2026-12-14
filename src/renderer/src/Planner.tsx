@@ -4,6 +4,7 @@ import { RegionalMap, type Fix } from './RegionalMap'
 import type { Setup } from '../../shared/types'
 import { sites, range, bearing, routeLength, validate, type Geo,type Turn,type Region } from '../../shared/task'
 import './planner.css'
+import {blind,evolve,type Thermal} from '../../shared/sky'
 import {regionalCells} from '../../shared/region'
 import {LiftLayers,useLiftLayers} from './LiftLayers'
 import {ridgeEnabled,waveEnabled} from '../../shared/lift'
@@ -66,9 +67,12 @@ export function Planner({open}:{open:boolean}){
   const home=homes[mapSite]
   const nearby=live&&range(live,home)<160
   const aircraft=free||nearby?live:undefined
-  const cells=aircraft?.cells||[]
+  const sky=aircraft?.sky?.dynamic?aircraft.sky:null
+  const cells=blind(sky)?[]:aircraft?.cells||[]
   const key=JSON.stringify([aircraft?.version,cells])
-  const sources=useMemo(()=>[...cells,...regionalCells(cells,aircraft?.version??0)],[key])
+  const layout=useMemo(()=>[...cells,...regionalCells(cells,aircraft?.version??0)],[key])
+  const sources=useMemo(()=>sky?evolve(layout,sky,aircraft!.alt):layout,[layout,sky])
+  const selected=sky&&inspect?sources.find(p=>(p as Thermal).id===(inspect as Thermal).id)??null:inspect
   useEffect(()=>{aim(null)},[key,free])
   const autoFit=useRef(true)
   useEffect(()=>{
@@ -191,7 +195,7 @@ export function Planner({open}:{open:boolean}){
       <div className="regionChart">
         <RegionalMap base={visibleMap} home={home} live={aircraft} trail={aircraft?trail:[]} points={free?[]:points}
           editing={editing&&!mirror} add={add} focus={focus} next={free?-1:next} layers={layers} wind={wind}
-          labels={local.slice(0,5).map(t=>t.i)} terrain={visibleMap?terrain:null} free={free} sources={sources} inspect={inspect} aim={aim}/>
+          labels={local.slice(0,5).map(t=>t.i)} terrain={visibleMap?terrain:null} free={free} sources={sources} inspect={selected} aim={aim}/>
         <LiftLayers state={overlay} count={sources.length}/>
         <div className="mapBadges">
           {!!sources.length&&layers.thermals&&<button id="nearLift" onClick={()=>{aim(null);fit([aircraft!,...local.map(t=>t.p)])}}><Wind/>{local.length} within 10 km</button>}
@@ -203,7 +207,7 @@ export function Planner({open}:{open:boolean}){
         {editing&&!mirror&&<div className="tapHint">Click to add a point · Drag to pan</div>}
         <div className="mapKey">
           {layers.trail&&trail.length>1&&<><span>Climb</span><span className="sink">Sink</span></>}
-          {layers.thermals&&!!cells.length&&<span className="thermals">Core 100 m · Edge 300 m</span>}
+          {layers.thermals&&!!cells.length&&<span className="thermals">{sky?'Dynamic cores · outer sink':'Core 100 m · Edge 300 m'}</span>}
           {!free&&!!points.length&&<span className="gate">Task · 500 m</span>}
           {layers.ridge&&terrain&&ridgeEnabled(wind)&&<span className="ridge">Ridge potential</span>}
           {layers.wave&&terrain&&waveEnabled(wind)&&<span className="wave">Wave potential</span>}
@@ -222,6 +226,8 @@ export function Planner({open}:{open:boolean}){
           })}><MapPin/>{live?.field?'Recenter':'Place'} regional field</button>
           <p>{live&&!nearby&&!free?'Choose the region containing your flight.':live?.field==null?'Connect a JS3 with the latest lift plugin.':
             !live.visible?'Choose Markers and unpause to see practice thermals around you.':
+            blind(sky)?'Hints hidden · '+(live.active?'lift and sink active':'forces off'):
+            sky&&cells.length?'Evolving field · '+sky.base+' m MSL · '+(live.active?'lift and sink active':'forces off'):
             !cells.length?'Unpause briefly to place the field.':live.field&&!live.version?'Update the JS3 to enable regional coverage.':
             live.active?'Practice lift is active. Turn it off for glide tests.':'Markers only. Choose Assist in gliding flight for simulated lift.'}</p>
           {aircraft?.ceiling!=null&&<p className="topHeight">Thermal top · {Math.round(aircraft.ceiling)} m MSL</p>}
@@ -229,8 +235,8 @@ export function Planner({open}:{open:boolean}){
         {free?<section className="nearList">
           <div className="taskHead"><h3>Nearby thermals</h3><strong>10 km</strong></div>
           {!layers.thermals?<p>Enable practice thermals in Lift layers.</p>:!local.length?<p>{aircraft?.visible?'No cores nearby. Recenter the field to place new ones.':'Turn on regional markers to see distance and bearing.'}</p>:
-            local.slice(0,5).map(({p,i,distance,course})=><button key={i} aria-pressed={inspect===p} onClick={()=>aim(inspect===p?null:p)}>
-              <ArrowUp style={{transform:'rotate('+course+'deg)'}}/><span>T{i+1}</span>
+            local.slice(0,5).map(({p,i,distance,course})=><button key={i} aria-pressed={selected===p} onClick={()=>aim(selected===p?null:p)}>
+              <ArrowUp style={{transform:'rotate('+course+'deg)'}}/><span>{sky?(p as Thermal).peak.toFixed(1)+' m/s':'T'+(i+1)}</span>
               <small>{String(course).padStart(3,'0')}°T</small><strong>{distance.toFixed(1)} km</strong>
             </button>)}
           <p>Choose a core to see the bearing from your glider. {points.length?'Your task is saved.':'No task required.'}</p>
@@ -238,7 +244,7 @@ export function Planner({open}:{open:boolean}){
         <div className="taskHead"><h3><Route/> Task</h3><strong>{routeLength(points).toFixed(1)} km</strong></div>
         <div className="planActions">
           <button id="addTurn" className="primary" aria-pressed={editing} onClick={()=>{draw(!editing);reset()}}><Plus/>{editing?'Done':'Add points'}</button>
-          {cells.length===7&&nearby?<button id="circuit" onClick={circuit}>Practice loop</button>:<button onClick={()=>add(home)}>Add {site}</button>}
+          {!sky&&cells.length===7&&nearby?<button id="circuit" onClick={circuit}>Practice loop</button>:<button onClick={()=>add(home)}>Add {site}</button>}
         </div>
         {points.length===0&&<><p className="help">Build a route on the map. Start and finish at the same point for a closed circuit. Your draft saves automatically for this region.</p>
           <button id="starter" onClick={starter}>Try a triangle from air start</button></>}

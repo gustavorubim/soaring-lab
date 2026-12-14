@@ -41,7 +41,7 @@ export function LiftLayers({state,count}:{state:ReturnType<typeof useLiftLayers>
   const available=!hasMap?'Get a regional map':failure?'Elevation unavailable':!terrain?'Reading terrain…':!wind?'Waiting for wind':null
   const conditions=wind?(wind.speed<.5?'Calm':Math.round(wind.from)+'° · '+Math.round(wind.speed*1.944)+' kt'):'No wind data'
   const rows:[keyof Layers,string,string][]=[
-    ['thermals','Practice thermals',count?count.toLocaleString()+' · 100 m core · 300 m edge':'No active cores'],
+    ['thermals','Practice thermals',count?count.toLocaleString()+' · zoom in for radii':'No active cores'],
     ['ridge','Ridge potential',available||(!ridgeEnabled(wind)?'Light wind':'Windward slopes')],
     ['wave','Wave potential',available||(waveEnabled(wind)?'Lee areas':wind!.speed<10?'Light wind':wind!.stable===false?'Unstable layer':'Stability unknown')],
     ['trail','Energy trail','Measured climb and sink']

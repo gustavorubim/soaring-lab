@@ -6,6 +6,8 @@ const lab: API = {
   field:()=>ipcRenderer.invoke('field'),
   region:(site,download)=>ipcRenderer.invoke('region',site,download),
   terrain:site=>ipcRenderer.invoke('terrain',site),
+  setDay:d=>ipcRenderer.invoke('setDay',d),
+  changeHints:n=>ipcRenderer.invoke('changeHints',n),
   weather:()=>ipcRenderer.invoke('weather'),
   task:points=>ipcRenderer.invoke('task',points),
   versions:(action,source='')=>ipcRenderer.invoke('versions',action,source),

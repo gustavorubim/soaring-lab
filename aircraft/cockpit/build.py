@@ -590,7 +590,16 @@ def panel():
         toggle(.101,.069)
         toggle(-.153,.010,"sim/cockpit2/switches/avionics_power_on")
         toggle(-.176,-.009,cap="blue")
-        toggle(-.160,-.009)
+        # Spring cover over the propulsion master, hinged along the upper edge.
+        toggle(-.160,-.009,"soaringlab/res/master_on")
+        with m.local((-.160,.003,.004)):
+            rod("steel",(-.012,0,0),(.012,0,0),.0022,16)
+            with m.animate(ZERO,(X,0,-126,0,1,"soaringlab/res/master_on")):
+                for side in (-1,1):
+                    box("red",(side*.009,-.011,.008),(.002,.023,.018))
+                pillow("red",(0,-.011,.017),(.010,.013,.0025),.33,24,12)
+                for k in range(3):
+                    box("red",(0,-.018+.002*k,.0196),(.015,.0008,.00065))
         rotary(.161,-.077,.005)
         flight_computer()
         radio_stack()
@@ -761,10 +770,20 @@ def handles():
                                 disc("metal",.016,.010,28)
                                 screw(0,0,.016,.0046)
                                 disc("rubber",-.012,.023,28,-1)
+                        elif name=="fl":
+                            # Forward-canted, padded leather paddle on a polished tube.
+                            rod("nickel",(0,.027,0),(.012,.062,-.015),.006,20)
+                            with m.local((.012,.066,-.015),rot(X,-21)):
+                                pillow("grip_dark",ZERO,(.017,.031,.018),.49,36,22)
+                                for side in (-1,1):
+                                    stitches(ZERO,Y,X,Z,(.031,.017,.018),.49,.011*side,.026,.0032)
+                                stitches(ZERO,Z,X,Y,(.018,.017,.031),.49,.006,.015,.0031)
+                                rod("steel",(0,-.033,0),(0,-.030,0),.010,24)
                         else:
                             center=(.015,.045,0)
                             pillow(mat,center,(.033,.015,.017),.60,32,18)
                             stitches(center,X,Y,Z,(.033,.015,.017),.60,.004,.025,.0037)
+                            stitches(center,X,Z,Y,(.033,.017,.015),.60,.009,.025,.0034)
                             box("thread",(0,.060,0),(.009,.0014,.003))
                             for i in range(4):
                                 box("rubber",(.011+.004*i,.0597,0),(.001,.0007,.010))

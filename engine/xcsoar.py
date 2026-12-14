@@ -79,6 +79,7 @@ def practice_location():
     try:
         names = dict(acf=REFS["acf"], **LIFT_REFS)
         names["field"] = "soaringlab/lift/field"
+        names["dynamic"] = "soaringlab/lift/dynamic"
         for i in range(2, 8):
             for axis in ("latitude", "longitude"):
                 names[axis+str(i)] = f"soaringlab/lift/cell{i}/{axis}"
@@ -91,6 +92,8 @@ def practice_location():
         def visible():
             return read("visible") == 1 and read("placed") == 1
 
+        if names["dynamic"] in ids and read("dynamic"):
+            return None  # A launch-time CUP would go stale as the cores drift.
         if not js3_loaded(read("acf")) or not visible():
             return None
         lat, lon = read("latitude"), read("longitude")

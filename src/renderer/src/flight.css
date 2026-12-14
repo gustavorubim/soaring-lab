@@ -1,4 +1,20 @@
 .lab {overflow:auto;padding:3.2vh 6% 5vh;flex:1;background:linear-gradient(155deg,#f8fafc,#e9f1f6)}
+.day{margin-top:16px;padding:14px 20px;background:#fff;border:1px solid #dae5eb;border-radius:14px}
+.day .dayHeader,.dayPresets{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.day .dayHeader{width:100%;background:none;padding:3px;text-align:left;color:#163048}
+.dayHeader span{font-size:13px;font-weight:500;color:#50677c}
+.dayHeader b{margin-left:auto;color:#007565}
+.dayPresets{margin-top:16px;gap:6px;font-size:13px}
+.dayPresets button:not(.primary){background:#eef3f7;color:#36516a;font-size:13px}
+.dayPresets button[aria-pressed=true]{background:#133c4b;color:white}
+.dayGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(174px,1fr));gap:15px 22px;margin:20px 0}
+.lab .dayGrid label{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:13px;margin:0}
+.dayGrid input{grid-column:1/-1;width:100%;accent-color:#007c70;min-width:0}
+.lab .day .waveSetting{justify-content:flex-start;font-size:13px;color:#425d71}
+.waveSetting input{accent-color:#007565;width:16px;height:16px}
+.dayGrid input[type=number]{border:1px solid #b8c9d2;border-radius:6px;padding:4px 8px;color:#1a3d54;font:inherit}
+.dayGrid b{color:#007565;font-variant-numeric:tabular-nums}
+.day p{font-size:13px;color:#445e70;line-height:1.45}
 .lab h1{font-size:38px;margin:6px 0 18px}
 .liftMap svg{width:100%;height:auto;background:#132e44;border-radius:10px;margin-top:12px;stroke-width:1.2}
 .liftMap text{fill:#e6f5ff;font-size:12px;font-weight:570}

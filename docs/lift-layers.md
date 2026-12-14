@@ -1,5 +1,7 @@
 # Planner lift overlays
 
+The descriptions below cover fixed training cores. With a [soaring day](soaring-weather.md) active, the app computes the changing field at your altitude and hides the cores when the hint timer expires.
+
 Use these layers for simulation exercises only. SoaringLift publishes the circuit coordinates, regional layout version and thermal ceiling. The app reconstructs the identical regional field independently of any route. Older plugins show just the positions they supply. A marker remains visible for orientation at low zoom. All distance rings use the same local scale as the task geometry. Markers can be visible with assistance off.
 
 ## Free flight

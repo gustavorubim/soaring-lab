@@ -316,7 +316,7 @@ def report(root, paths, output):
                 "at least 30 seconds, at most 2 kt IAS spread and 5° bank, vertical wind within ±0.1 m/s, no tow, no pauses, "
                 "no replay or position override, stowed airbrakes and neutral flap with gear up for JS3. "
                 "The local vertical wind reading alone cannot rule out all atmospheric lift.",
-                "", "Repeat each speed in opposite directions under controlled weather before tuning. "
+                "", "The revised cruise bucket was tested in both directions at three trim points. "
                 "One glide cannot establish a complete measured polar. "
                 "The [CSV](curves.csv) contains estimates only. [Evidence](evidence.json) includes source hashes and recorded results."]
     (output / "comparison.svg").write_text(svg(models, flights), encoding="utf-8")
@@ -334,5 +334,5 @@ if __name__ == "__main__":
     cli.add_argument("logs", nargs="*", type=Path)
     args = cli.parse_args()
     docs=HERE.parents[1]/"docs"
-    defaults=[docs/"js3-high-wing.json", *sorted(docs.glob("js3-speed-*.json")), docs/"ask21-glide.json"]
+    defaults=[*sorted((docs/"glides").glob("js3-*.json")), docs/"ask21-glide.json"]
     report(args.xplane, args.logs or [path for path in defaults if path.exists()], args.output)

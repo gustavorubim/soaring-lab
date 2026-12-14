@@ -108,6 +108,11 @@ async function review(win: BrowserWindow) {
     await check('.telemetry')
     await wait(2000)
     await shot('lab')
+    await check('.dayHeader',true)
+    await check('.dayGrid input[aria-label="Wind aloft · kt"]')
+    await check('.dayPresets button:nth-child(3)',true)
+    await shot('soaring-weather')
+    await check('.dayHeader',true)
     await check('#planner',true)
     await check('#freeFlight',true)
     await wait(3200)
@@ -169,7 +174,12 @@ async function review(win: BrowserWindow) {
     const radial=await win.webContents.executeJavaScript(`{
       const scale=Number(document.querySelector('.mapSurface').dataset.scale)
       const radii=(selector,r)=>[...document.querySelectorAll(selector)].every(c=>Math.abs(c.r.baseVal.value-scale*r)<0.001)
-      radii('.thermalCore',.1)&&radii('.thermalEdge',.3)&&radii('.taskGate',.5)
+      const dynamic=!!document.querySelector('.mapSurface[data-dynamic=true]')
+      const thermalRadii=dynamic?[...document.querySelectorAll('.overflight .thermal')].every(g=>{
+        const core=g.querySelector('.thermalCore').r.baseVal.value/scale
+        return core>=.064&&core<=.171&&Math.abs(g.querySelector('.thermalEdge').r.baseVal.value-4*core*scale)<.001
+      }):radii('.thermalCore',.1)&&radii('.thermalEdge',.3)
+      thermalRadii&&radii('.taskGate',.5)
     }`)
     if(!radial)throw Error('Planner radius mismatch')
     await wait(900)
@@ -221,13 +231,15 @@ app.whenReady().then(async () => {
   registerHangar(root)
   registerPlanner(root,()=>!!computer || (smoke && process.argv.includes('--check-mirror')))
   ipcMain.handle('field',()=>sim.placeField())
+  ipcMain.handle('setDay',(_,d)=>sim.setDay(d))
+  ipcMain.handle('changeHints',(_,n)=>sim.changeHints(n))
   ipcMain.handle('weather',()=>sim.weather())
   ipcMain.handle('status',()=>sim.status())
   ipcMain.handle('controls',(_,action)=>sim.controls(action))
   ipcMain.handle('assist',(_,mode)=>sim.assist(mode))
   ipcMain.handle('launch',async (_,settings)=>{
     const {response}=await dialog.showMessageBox({type:'question',message:'Replace the current X-Plane flight?',
-      detail:'The selected aircraft, start location and weather will load immediately.',buttons:['Cancel','Start flight'],defaultId:0,cancelId:0})
+      detail:settings.start==='air'?'The simulator will load the selected aircraft and weather, run briefly to set flaps, trim and spoilers, then pause.':'The selected aircraft, start location and weather will load immediately.',buttons:['Cancel','Start flight'],defaultId:0,cancelId:0})
     if(response!==1)return false
     await sim.launch(settings)
     return true

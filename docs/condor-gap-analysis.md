@@ -2,6 +2,8 @@
 
 **13 December 2026** · [Cookbook](COOKBOOK.md) · [Project status](../STATUS.md) · [JS3 measurements](../aircraft/flight/benchmark/report.md)
 
+This comparison describes the 0.1.0 baseline. See the [0.2.0 test notes](soaring-weather.md) for implemented weather controls, drift, roll cues and hidden markers.
+
 **The first exercise I would build is a free flight near Gawler.** Find a climb with all the help on, fly the same conditions again with the rings hidden, then overlay both attempts. At the first turn, see exactly where the core was, how much energy you lost finding it and whether the second attempt improved. Save that same flight as a test case for a change to XCSoar.
 
 That one exercise exposes three gaps in today's build. The flight and the hints are coupled. The practice columns add energy without simulating the air across the wings. And the app cannot yet explain what happened on your own last flight.

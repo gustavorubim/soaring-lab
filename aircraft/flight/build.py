@@ -59,6 +59,13 @@ class Foil:
         lift = lift if linear >= 0 else -lift
         bucket = 0.45 if self.camber else 0
         drag = self.drag_floor + 0.0065 * (lift - bucket)**2
+        if self.camber:
+            # Broaden the low-Cl cruise bucket. Preserve high-lift and stalled
+            # drag. Smooth shoulders avoid a step across a flap transition.
+            def shoulder(x):
+                x = max(0., min(1., x))
+                return x*x*(3-2*x)
+            drag -= .00082 * shoulder((lift+.30)/.49) * shoulder((.74-lift)/.48)
         start = (cap + 0.2 - self.lift_zero * (1 if linear >= 0 else -1)) / 0.106
         t = max(0, min(1, (abs(alpha) - start) / (24 - start)))
         blend = t * t * (3 - 2 * t)
@@ -375,7 +382,13 @@ def properties(reference=False):
         p.group("acf", cgY=.175*FT, h_eqlbm=.69*FT, the_eqlbm=7.98,
                 rad_alt_offset=-.53*FT)
         p["acf/_fixed_ref/0,1"] = .175*FT
-        p["acf/_jett_xyz/1"] = .408*FT
+        # In 12.4.4 a 50 kg jettisonable load shifted CG by -0.27 m
+        # despite _jett_xyz being at CG. Use a balanced payload station.
+        p["acf/_jett_is_water"] = p["acf/_m_jett"] = 0
+        p["acf/_fixed_name/1"] = "Wing water ballast"
+        p["acf/_fixed_max/1"] = 158*LB
+        p["acf/_fixed_ref/1,1"] = .175*FT
+        p["acf/_fixed_ref/1,2"] = CG*FT
         p["acf/_get_tow/1"] = -.320*FT
     return p
 
@@ -391,9 +404,10 @@ def add_res(p):
     rpm = 4350
     # The two packs are represented as one equal-energy bank. 400 kg is
     # a provisional equipment-inclusive mass before the pilot station.
+    p["acf/_fixed_max/1"] = 55*LB
     p.group("acf", name="Jonker JS3 RES 18 m", ICAO="GLID",
             descrip="JS3 RES self-launching electric glider, two-pack configuration.",
-            m_empty=400 * LB, m_max=575 * LB, m_jett=55 * LB,
+            m_empty=400 * LB, m_max=575 * LB,
             Vne_kts=270/1.852, Va_kts=195/1.852, Vno_kts=195/1.852, Vfe1_kts=270/1.852,
             num_engn=1, num_prop=1, num_xmsn=1,
             num_batteries=1, battery_watt_hr_max=7400, nom_bat_volt=384,
