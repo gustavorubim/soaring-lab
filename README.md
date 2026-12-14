@@ -2,6 +2,8 @@
 
 **Fly the 18 m JS3 in X-Plane 12.** Launch under electric power, stow the propeller and follow the lift with XCSoar in the cockpit.
 
+**[Open the illustrated cookbook](docs/COOKBOOK.md)** · [Install both gliders](docs/COOKBOOK.md#install-and-verify-both-gliders) · [Try free flight](docs/COOKBOOK.md#find-lift-in-free-flight) · [Build a task](docs/COOKBOOK.md#build-a-task) · [Learn XCSoar](docs/COOKBOOK.md#connect-xcsoar) · [Troubleshoot](docs/COOKBOOK.md#verification-and-troubleshooting)
+
 [![JS3 RES climbing away from Adelaide with the electric motor extended in X-Plane 12](docs/preview/JS3-RES-launch.webp)](docs/JS3-RES-launch.png)
 
 [**Get started**](#start-here) · [**Test an XCSoar build**](#flight-computer-and-local-development) · [**Flight data**](aircraft/flight/benchmark/report.md) · [**Builds**](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml) · [**Roadmap**](STATUS.md)
