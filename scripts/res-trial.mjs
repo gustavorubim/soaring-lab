@@ -1,6 +1,7 @@
 // Simulator-only RES verification. 'load' replaces the current flight.
 import { setTimeout as wait } from 'node:timers/promises'
 import { writeFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
 const mode=process.argv[2]
 const aircraft='Aircraft/Soaring Lab/JS3/JS3_RES.acf'
 async function api(route, payload, method=payload?'POST':'GET'){
@@ -21,6 +22,8 @@ const names={
   running:'flightmodel/engine/ENGN_running', lever:'cockpit2/engine/actuators/throttle_ratio_all',
   torque:'flightmodel/engine/ENGN_TRQ',wh:'cockpit/electrical/battery_charge_watt_hr',
   dcu:'/soaringlab/res/status',soc:'/soaringlab/res/battery_percent',
+  setting:'/soaringlab/res/power_setting',dial:'/soaringlab/res/dial_mode',mastSwitch:'/soaringlab/res/mast_switch',
+  motorKw:'/soaringlab/res/kw',motorRpm:'/soaringlab/res/rpm',
   throttle:'flightmodel/engine/ENGN_thro_use',brake:'cockpit2/controls/parking_brake_ratio',
   drag:'cockpit2/controls/speedbrake_ratio',flap:'cockpit2/controls/flap_handle_request_ratio',
   trim:'cockpit2/controls/elevator_trim',mast:'/soaringlab/res/deployment',ground:'flightmodel/failures/onground_any',
@@ -85,6 +88,54 @@ if(mode==='screen'||mode==='arm'){
  }
  await wait(600)
  await command('operation/screenshot')
+}
+// Run after load on the ground only. No flight control override.
+if(mode==='dial'){
+ const state=await read()
+ assert.ok(state.paused && state.ground && state.dcu===0 && state.mast===0 && state.setting===0 && state.dial===0)
+ const press=name=>command('soaringlab/res/'+name)
+ const waitFor=async(key,value)=>{
+  for(let i=0;i<130;i++){
+   if(await get(key)===value)return
+   await wait(200)
+  }
+  throw Error('Timed out waiting for '+key+' = '+value)
+ }
+ const show=async()=>{
+  const row=await read(['dcu','mast','mastSwitch','dial','setting','lever','motorRpm','motorKw','brake','ground'])
+  console.log(JSON.stringify(row))
+  assert.ok(row.ground && row.brake>.9)
+  return row
+ }
+ try {
+  await set('brake',1)
+  await command('operation/pause_off')
+  await press('master')
+  for(let i=0;i<100 && ![2,7].includes(await get('dcu'));i++)await wait(150)
+  assert.ok([2,7].includes(await get('dcu')))
+  await press('source')
+  await waitFor('dial',1)
+  await press('pylon')
+  await waitFor('dcu',4)
+  const ready=await show()
+  assert.ok(ready.mastSwitch && ready.mast===1 && !ready.setting && !ready.motorKw)
+  for(let i=0;i<5;i++)await press('power_up')
+  await waitFor('dcu',5)
+  await wait(2500)
+  const drive=await show()
+  assert.ok(drive.setting===.25 && drive.motorRpm>0 && drive.motorKw>0)
+  await press('pylon')
+  assert.equal(await get('mastSwitch'),1)
+  for(let i=0;i<5;i++)await press('power_down')
+  await waitFor('dcu',4)
+  await press('pylon')
+  await waitFor('dcu',2)
+  const stowed=await show()
+  assert.ok(!stowed.mastSwitch && !stowed.mast && !stowed.setting && !stowed.motorRpm)
+ } finally {
+  await command('operation/pause_on')
+  if(await get('dial'))for(let i=0;i<20 && await get('setting')>0;i++)await press('power_down')
+ }
 }
 if(mode==='run'||mode==='stow'){
  const stow=mode==='stow'

@@ -8,7 +8,7 @@ Start over Adelaide in the unpowered JS3. Find a practice thermal, look for a se
 
 *The arrow is your glider. In this example there are 40 practice thermals within 10 km. You can inspect any teal marker without planning a route.*
 
-**Tested setup** · Soaring Lab 0.3.0 development build · X-Plane 12.4.4 · XCSoar 7.46.1 · Windows x64. This guide covers simulator exercises only. The aircraft, lift model and terrain estimates are experimental. Use real flight manuals and instruction for real flying.
+**Tested setup** · Soaring Lab 0.3.1 development build · X-Plane 12.4.4 · XCSoar 7.46.1 · Windows x64. This guide covers simulator exercises only. The aircraft, lift model and terrain estimates are experimental. Use real flight manuals and instruction for real flying.
 
 ## Choose a recipe
 
@@ -32,7 +32,7 @@ Start over Adelaide in the unpowered JS3. Find a practice thermal, look for a se
 
 ## Fly without the desktop
 
-1. With X-Plane closed, unzip **SoaringLab-JS3-0.3.0.zip** into an empty `Aircraft/Soaring Lab` folder. If both JS3s are already installed at this version, skip extraction. Leave the desktop app closed.
+1. With X-Plane closed, unzip **SoaringLab-JS3-0.3.1.zip** into an empty `Aircraft/Soaring Lab` folder. If both JS3s are already installed at this version, skip extraction. Leave the desktop app closed.
 2. Choose **JS3 Rapture 18 m** in X-Plane for an unpowered flight or **JS3 RES** for [electric launch](#launch-the-js3-res). Set the simulator weather normally. The glider needs neither a Web API connection nor a separate XCSoar installation.
 3. With instrument power and avionics on, look at the portrait screen. **Flight** shows airspeed, altitude, total energy, a short ground track, wind and a 90-second history. The lower left button changes to **Systems**. You can also use **Plugins → JS3 flight computer → Flight / Systems**.
 4. For a high airborne start, check the controls before unpausing. If you want neutral glide settings, click the top centre bezel above 75 m AGL. The command sets the flaps, trim and airbrakes once. Your saved controls otherwise stay as you left them.
@@ -58,7 +58,7 @@ Start over Adelaide in the unpowered JS3. Find a practice thermal, look for a se
 
 1. Install X-Plane 12 and the scenery you want to use. For this tutorial, choose the area around Adelaide in South Australia. Start X-Plane once, confirm you can load a normal flight, then close it.
 2. Sign in to GitHub and open [Soaring Lab desktop builds](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml). Pick a successful run on **main**. On the run summary, scroll to **Artifacts**. Choose **desktop-windows-2022**. This is the Windows package even if your PC runs Windows 11. If the artifact has expired, use a newer successful run. [GitHub's download instructions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) show the page.
-3. Extract the downloaded ZIP. Look for `Soaring-Lab-0.3.0-x64-Setup.exe`. The version number can change. The separate `SoaringLab-JS3-0.3.0.zip` contains just the aircraft. Leave it zipped when using the app installer.
+3. Extract the downloaded ZIP. Look for `Soaring-Lab-0.3.1-x64-Setup.exe`. The version number can change. The separate `SoaringLab-JS3-0.3.1.zip` contains just the aircraft. Leave it zipped when using the app installer.
 4. This preview is unsigned. Verify the repository and build you downloaded. If Windows blocks it or you cannot verify the source, stop and use the [local build instructions](packaging.md).
 5. Run Setup, choose the install location for **Soaring Lab**, and finish. Open **Soaring Lab** from the Start menu. X-Plane has its own folder, which you will select in the next exercise. The Windows build includes Python, XCSoar, both gliders and their plugins.
 6. Check the five tabs across the top. **Hangar** manages aircraft. **Flight lab** starts and monitors a flight. **Planner** shows live lift and routes. **Training** reviews your own flights. **Flight replay** plays an offline recording. The book icon opens **Quick start**. Use **Go to Hangar** or the **×** to leave it.
@@ -403,14 +403,20 @@ These are the boxes around the XCSoar map. The visible set depends on the profil
 
 [![Updated JS3 RES in the climb, with the power display immediately left of XCSoar](RES-cockpit-02.png)](RES-cockpit-02.png)
 
+| Stowed · DIAL selected at idle | Extended · DIAL requesting 50% power |
+| --- | --- |
+| [![Orange mast toggle above the display and dial at zero](RES-dial-standby.png)](RES-dial-standby.png) | [![Switch raised and dial halfway round with RPM and kW readings](RES-dial-powered.png)](RES-dial-powered.png) |
+
+*The two close-ups render the 0.3.1 cockpit geometry with illustrative telemetry. The wider photographs of the simulator show the earlier panel layout.*
+
 This exercise uses the **Windows simulator prototype**. The power display and switch sequence are simplified. Several cockpit buttons are decorative. Keep the practice assistance off for the motor exercise.
 
 1. Open **Flight lab** and choose **JS3 RES · Electric → Adelaide · YPAD → Runway**. Choose **Few clouds** and **Native thermals → Off**. Put the simulated throttle at idle. Choose **Start flight** and confirm replacement when ready. Flight lab requests an engines-running start for the RES.
 2. Confirm that the dark strip changes to `JS3_RES.acf`. Look for the mast percentage, battery percentage, power in kW and controller state. Choose **Panel view**. Resume the simulator so the mechanism can move.
 3. Click the **red master guard** on the lower left of the panel for master power, or press **RES master** in Flight lab. Wait for **Self test → Standby**. Use one control surface per action. Pressing both can toggle the same switch twice.
-4. With the throttle at idle, click the **mast switch** above the power display just left of XCSoar or **Extend / retract** in Flight lab. Watch for **Extending → Ready**. The mast takes about six seconds of simulation time to extend.
-5. For a runway exercise, check the simulated controls. The project's test run used the fifth flap position, stowed airbrakes and released wheel brake. At **Ready**, advance the simulated throttle progressively. Watch for **Running** and rising kW. The left and right halves of the knob under the display reduce and increase throttle respectively.
-6. When you want to glide, return the throttle to idle. Command **Extend / retract** once. Allow the blades to align and the mast to retract. Wait for **Standby** and 0% mast before switching the master off. Confirm the power indication has returned to zero.
+4. Choose **AXIS** for the joystick or click the **AXIS** key left of the rotary knob to switch to **DIAL**. The key displays the selected input. DIAL starts at zero and ignores the throttle lever. If a hardware axis causes **Set idle** while the mast is down, click **AXIS** after self-test to regain idle on the panel. Check **0%** and **Standby**, then click the orange **EXT / RET** toggle above the power display just left of XCSoar or **Extend / retract** in Flight lab. Watch for **Extending → Ready**. The mast takes about six seconds of simulation time to extend.
+5. For a runway exercise, check the simulated controls. The project's test run used the fifth flap position, stowed airbrakes and released wheel brake. At **Ready**, scroll over the knob under the display, or click its left half to reduce power and right half to increase it. Each step is 5%. The pointer moves and the percentage changes. Watch for **MOTOR** in the cockpit, **Running** in Flight lab and rising RPM and kW. The dial requests power. RPM varies with propeller load. The mast rises behind the pilot, visible in an external view.
+6. When you want to glide, return the active input to 0%. To switch back to hardware, set the physical throttle to idle as well and click **DIAL**. Confirm **AXIS**. Command **Extend / retract** once. Allow the blades to align and the mast to retract. Wait for **Standby** and 0% mast before switching the master off. Confirm the power indication has returned to zero.
 
 [![Flight lab configured for an electric runway start while the current flight is still the pure JS3](cookbook/runway.jpg)](cookbook/runway.jpg)
 
@@ -420,7 +426,7 @@ This exercise uses the **Windows simulator prototype**. The power display and sw
 | --- | --- |
 | [![RES cockpit on the runway with the electric display at lower left](cookbook/ready.webp)](JS3-RES-Ready.png) | [![The JS3 RES climbing with its propeller extended in the simulator](preview/JS3-RES-launch.webp)](JS3-RES-launch.png) |
 
-**Check** · If the mast stays still, verify the RES filename, master state, completed self-test, idle throttle and unpaused simulator. Check for a hardware axis still commanding power. The optional X-Plane commands are `soaringlab/res/master` and `soaringlab/res/pylon`. Both green bars show the same simulated battery charge. It does not model charging, thermal limits or the complete real controller.
+**Check** · If the mast stays still, verify the RES filename, master state, completed self-test, idle throttle and unpaused simulator. Check for a hardware axis still commanding power. You can bind `soaringlab/res/master`, `soaringlab/res/pylon`, `soaringlab/res/source`, `soaringlab/res/power_up` and `soaringlab/res/power_down`. Both green bars show the same simulated battery charge. The prototype estimates battery temperature and power limiting. Charging and separate pack management remain open.
 
 ## Replay a climb
 

@@ -1,4 +1,4 @@
-"""Generate the custom simulator DCU LCD and four interactive hit areas."""
+"""Generate the animated RES display, labelled mast switch and power encoder."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from math import radians, cos, sin
@@ -68,12 +68,38 @@ row(3,'kw',[f'MOT  {x:2d} kW' for x in range(51)],80,1,'#8dd6fc')
 commands.extend(['ANIM_end','ATTR_draw_disable'])
 for x,y,w,h,name,tip in [
     (-.160,-.009,.022,.026,ref+'master','RES master power'),
-    (-.106,-.032,.035,.014,ref+'pylon','Extend or retract pylon at idle'),
-    (-.116,-.081,.018,.014,'sim/engines/throttle_down','Decrease power'),
-    (-.096,-.081,.018,.014,'sim/engines/throttle_up','Increase power')]:
+    (-.106,-.030,.043,.018,ref+'pylon','RES mast - extend or retract at idle'),
+    (-.123,-.081,.015,.014,ref+'source','Select DIAL at idle - press again with throttle idle for AXIS')]:
     commands.append('ATTR_manip_command hand '+name+' '+tip)
     quad(x,y,.026,w,h,(0,0,1,1))
+# Native X-Plane knob manipulator supports scrolling and directional clicks.
+commands.append('ATTR_manip_command_knob rotate_large '+ref+'power_up '+ref+'power_down RES power - scroll to turn, left to reduce, right to increase')
+quad(-.106,-.082,.024,.018,.018,(0,0,1,1))
 commands.extend(['ATTR_manip_none','ATTR_draw_enable'])
+
+def badge(n,word,x,y,z,width,height,color='#e3e7e9'):
+    left=20+320*(n%10)
+    top=3030+120*(n//10)
+    area=(left,top,left+310,top+110)
+    draw.rectangle(area,'#0b1014')
+    face=ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf',77)
+    draw.text((left+155,top+54),word,font=face,fill=color,anchor='mm')
+    quad(x,y,z,width,height,area)
+
+badge(0,'EXT',-.121,-.0295,.007,.014,.0063,'#a6edce')
+badge(1,'RET',-.091,-.0295,.007,.014,.0063)
+# Source key, physically separate from the rotating rim, works even with a
+# USB throttle parked at full. The percentage is the request, RPM is measured.
+for i,title in enumerate(['AXIS','DIAL']):
+    commands.extend(['ANIM_begin',f'ANIM_hide {1-i} {1-i} '+ref+'dial_mode'])
+    badge(2+i,title,-.123,-.081,.0083,.0145,.0064,'#ffc663' if not i else '#80faca')
+    commands.append('ANIM_end')
+for i in range(21):
+    commands.extend(['ANIM_begin',f'ANIM_hide -1 {(i-.5)/20-.000001} '+ref+'power_setting',
+                     f'ANIM_hide {(i+.5)/20} 2 '+ref+'power_setting'])
+    badge(i+4,f'{i*5}%',-.089,-.081,.0075,.015,.0064,'#b0efff')
+    commands.append('ANIM_end')
+
 def export(name):
     commands.append('ATTR_draw_disable')
     for x,y,w,h,name_,tip in [

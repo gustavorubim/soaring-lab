@@ -336,9 +336,10 @@ function App() {
             </p>
             <p>
               <b>2. Choose your launch.</b> For the JS3 RES select a runway with engines running.
-              Set idle. Above the lower-left display, click the left switch for master power.
-              At STANDBY click the right switch. At READY stow airbrakes, release brakes and advance
-              throttle. At idle click the right switch again to retract. Use the pure JS3 for a tow.
+              Set idle, unpause and click the red master guard. To use the panel knob, click AXIS
+              beside it after self-test. Confirm DIAL and 0%. At STANDBY click the orange EXT / RET
+              switch above the power display. At READY scroll over the knob to adjust motor power.
+              Return to 0% before retracting. Use the unpowered JS3 for a tow.
             </p>
             <p>
               <b>3. Choose your instruments.</b> Fly with the desktop closed. The lower left screen button cycles flight and systems pages. The lower right opens XCSoar. Review the first-run notice in XCSoar and keep its window open, even

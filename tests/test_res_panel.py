@@ -50,7 +50,13 @@ class DisplayTest(unittest.TestCase):
                 'sim/electrical/battery_1_toggle','sim/systems/avionics_toggle','soaringlab/glide/prepare',
                 'sim/flight_controls/canopy_toggle','sim/flight_controls/glider_all_release']
         self.assertEqual(commands,['soaringlab/res/master','soaringlab/res/pylon',
-                                   'sim/engines/throttle_down','sim/engines/throttle_up']+shared)
+                                   'soaringlab/res/source']+shared)
+        knob=[line.split() for line in self.obj if line.startswith('ATTR_manip_command_knob ')]
+        self.assertEqual([k[1:4] for k in knob],[['rotate_large','soaringlab/res/power_up','soaringlab/res/power_down']])
+        self.assertFalse(any('sim/engines/throttle_' in line for line in self.obj))
+        mesh=(ROOT/'objects/cockpit.obj').read_text()
+        for key in ('power_setting','mast_switch'):
+            self.assertRegex(mesh,r'ANIM_rotate [^\n]*soaringlab/res/'+key)
         self.assertEqual([s.split()[2] for s in (ROOT/'JS3_cockpit.obj').read_text().splitlines()
                           if s.startswith('ATTR_manip_command ')],shared)
         self.assertFalse(any('soaringlab/res/' in s for s in (ROOT/'JS3_cockpit.obj').read_text().splitlines()))

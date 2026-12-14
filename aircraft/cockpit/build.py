@@ -492,6 +492,54 @@ def vario_case():
                 disc("thread",.0006,.0016,12)
 
 
+@contextmanager
+def powered_panel(res):
+    # One common interior mesh. Only the RES root OBJ has motor manipulators.
+    m.flush()
+    m.commands.extend(["ANIM_begin", "ANIM_hide "+("0 0" if res else "1 99")+
+                       " sim/aircraft/engine/acf_num_engines"])
+    yield
+    m.flush()
+    m.commands.append("ANIM_end")
+
+
+def res_controller():
+    # Compact locking toggle above the LCD with a machined ferrule and amber tip.
+    with m.local((0,.0275,.006)):
+        box("black",ZERO,(.014,.013,.002))
+        ring("steel",.001,.0064,.002,.0058,24)
+        ring("nickel",.002,.0058,.003,.0052,6)
+        disc("alloy",.003,.0052,6)
+        disc("black",.0032,.0038,18)
+        with m.animate(ZERO,(X,19,-19,0,1,"soaringlab/res/mast_switch")):
+            ring("steel",.001,.0033,.005,.002,20)
+            ring("nickel",.005,.002,.011,.0016,20)
+            ring("steel",.010,.0026,.011,.0029,20)
+            ring("orange",.011,.0029,.015,.0031,24)
+            ring("gold",.015,.0031,.0157,.0026,24)
+            disc("orange",.0157,.0026,24)
+    # Knurled encoder with an enamel witness line and stationary index marks.
+    with m.local((0,-.026,.006)):
+        ring("steel",0,.0093,.001,.0088,40)
+        disc("black",.001,.0088,40)
+        for n in range(11):
+            with m.local(ZERO,rot(Z,135-27*n)):
+                box("white" if n<10 else "orange",(0,.00845,.0012),(.00055,.0013,.0004))
+        with m.animate(ZERO,(Z,135,-135,0,1,"soaringlab/res/power_setting")):
+            ring("nickel",.001,.0069,.0025,.0071,40)
+            ring("rubber",.0025,.0071,.014,.0071,40)
+            for a in circle(22):
+                p=.0071*np.array([cos(a),sin(a),0])
+                rod("bezel",p+.003*Z,p+.0136*Z,.00047,6,False)
+            ring("alloy",.014,.0071,.015,.0064,40)
+            disc("black",.015,.0064,40)
+            disc("rubber",.0152,.0048,36)
+            box("white",(0,.004,.0155),(.0012,.0045,.0005))
+            disc("steel",.0156,.0012,18)
+    with m.local((-.017,-.025,.006)):
+        pillow("steel",ZERO,(.008,.0045,.002),.34,16,8)
+
+
 def auxiliary(x,y,kind):
     with m.local((x,y,0)):
         r=.034
@@ -514,7 +562,7 @@ def auxiliary(x,y,kind):
             w,h=(.046,.032) if engine else (.048,.037)
             box("black",(0,.001,.0063),(w+.002,h+.002,.0006))
             plaque("lcd2",(0,.001,.0068),X*w/2,Y*h/2)
-            rotary(0,-.024 if engine else -.0256,.0065)
+            if engine: rotary(0,-.024,.0065)
             if engine:
                 toggle(-.012,.021,angle=-17)
                 toggle(.012,.021,angle=-17)
@@ -522,10 +570,14 @@ def auxiliary(x,y,kind):
                     disc("black",.0005,.004,16)
                     disc("green",.001,.0029,16)
             else:
-                for k in range(4):
-                    with m.local(((k-1.5)*.009,.024,.0063)):
-                        box("black",ZERO,(.006,.006,.001))
-                        box("green",.0009*Z,(.0016,.0035,.001))
+                with powered_panel(True):
+                    res_controller()
+                with powered_panel(False):
+                    rotary(0,-.0256,.0065)
+                    for k in range(4):
+                        with m.local(((k-1.5)*.009,.024,.0063)):
+                            box("black",ZERO,(.006,.006,.001))
+                            box("green",.0009*Z,(.0016,.0035,.001))
 
 
 def visor(path):

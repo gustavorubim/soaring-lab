@@ -64,14 +64,14 @@ Select **Preview** to vary wind direction, speed and stability on the map withou
 
 ## Start here
 
-1. Download the `desktop-windows-2022` artifact from a successful [desktop workflow](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml) while signed in to GitHub, or [build locally](docs/packaging.md). Extract and run `Soaring-Lab-0.3.0-x64-Setup.exe`. This unsigned build includes Electron, Python, XCSoar, both aircraft and the Windows aircraft plugins.
+1. Download the `desktop-windows-2022` artifact from a successful [desktop workflow](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml) while signed in to GitHub, or [build locally](docs/packaging.md). Extract and run `Soaring-Lab-0.3.1-x64-Setup.exe`. This unsigned build includes Electron, Python, XCSoar, both aircraft and the Windows aircraft plugins.
 2. Close X-Plane. In **Hangar → Install & manage**, choose the X-Plane 12 root folder and confirm **Install**. Both aircraft go in `Aircraft/Soaring Lab/JS3`. Opening the same menu again verifies the files.
 3. Start X-Plane and open **Flight lab**. Choose Adelaide, few clouds, thermals off and a runway for the RES or an airborne start for the pure glider. Confirm the flight replacement. Aosta requires local scenery. The connection uses X-Plane's local Web API v3 on port 8086.
 4. Choose **Panel view** for a closer look at the instruments. **Forward view** restores the normal view. The [flight guide](aircraft/flight/README.md) lists the available flap, wheel, trim, speedbrake and release controls. Hardware assignments remain yours.
 
 ### Keep your paint and preferences
 
-For a Windows aircraft-only installation, extract `SoaringLab-JS3-0.3.0.zip` into an empty `Aircraft/Soaring Lab` folder. The aircraft can fly without the desktop app. The centre display has live flight and systems pages. Use **Plugins → JS3 flight computer** to open the bundled XCSoar or record a flight. [Standalone instructions](docs/COOKBOOK.md#fly-without-the-desktop).
+For a Windows aircraft-only installation, extract `SoaringLab-JS3-0.3.1.zip` into an empty `Aircraft/Soaring Lab` folder. The aircraft can fly without the desktop app. The centre display has live flight and systems pages. Use **Plugins → JS3 flight computer** to open the bundled XCSoar or record a flight. [Standalone instructions](docs/COOKBOOK.md#fly-without-the-desktop).
 
 [**Review your own flight**](docs/COOKBOOK.md#record-and-compare-flights) in Training. Import a cockpit CSV, replay your circles, compare two tracks and explore how the MacCready setting changes cruise speed.
 
@@ -83,7 +83,7 @@ After updating the desktop app, use **Install & manage → Repair / update** to 
 
 ## Electric self-launch in the simulation
 
-With JS3 RES selected, use an engines-running runway start and keep the throttle at idle. Click the red guard for **RES master**. Wait for the self-test to reach STANDBY. Click the switch above the power display just left of XCSoar for **Extend / retract**. At READY the throttle controls the electric motor. The left and right halves of the knob below the display decrease and increase the throttle. Flight lab offers the same master and mast commands. X-Plane bindings are `soaringlab/res/master` and `soaringlab/res/pylon`.
+With JS3 RES selected, use an engines-running runway start and keep the throttle at idle. Click the red guard for **RES master**. Wait for the self-test to reach STANDBY. To fly with the panel dial, click **AXIS** beside the knob after self-test. Check for **DIAL** and **0%**. Click the orange **EXT / RET** toggle above the power display immediately left of XCSoar. At READY, scroll over the knob or click its left or right side. The pointer and percentage show requested power and the screen shows measured RPM and kW. Return to 0% to retract. To use the hardware throttle again, set both controls to idle and click **DIAL**. Flight lab offers the same master and mast commands. X-Plane bindings are `soaringlab/res/master` and `soaringlab/res/pylon`.
 
 For the scripted test we used 480 kg, the fifth flap setting, stowed spoilers and wheel brake released. At idle, command retraction and wait for STANDBY before switching off. The simulator must be unpaused for the mechanism to move. The mast takes about six simulated seconds each way plus blade indexing time.
 

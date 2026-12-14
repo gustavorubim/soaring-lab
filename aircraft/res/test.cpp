@@ -1,4 +1,4 @@
-#include "mast.h"
+#include "selector.h"
 #include "airframe.h"
 #include <cassert>
 int main() {
@@ -15,6 +15,39 @@ int main() {
     assert(air.limit<1 && air.buffet>.6f && std::abs(air.flex-1)<.01f);
     for(int i=0;i<5000;i++)air.update(.1f,1,35,1,0,15,false);
     assert(air.limit==1 && !air.buffet && std::abs(air.flex)<.01f);
+    Mast drive;
+    Selector s;
+    s.turn(drive,1,1);
+    assert(!s.dial);
+    drive.toggleMaster();
+    for(int i=0;i<100;i++)drive.step(.02f,1,0);
+    s.turn(drive,1,-1);
+    assert(s.dial && s.input(1)==0);
+    s.source(drive,1);
+    assert(s.dial);
+    drive.toggleMast(s.input(1));
+    s.turn(drive,1,1);
+    assert(!s.setting);
+    for(int i=0;i<320;i++)drive.step(.02f,s.input(1),0);
+    assert(drive.status==4 && !drive.demand);
+    for(int i=0;i<10;i++)s.turn(drive,1,1);
+    for(int i=0;i<50;i++)drive.step(.02f,s.input(float(i%2)),0);
+    s.update(drive,1);
+    assert(s.position==.5f && drive.demand==.5f && s.switchUp);
+    s.source(drive,0);
+    assert(s.dial);
+    drive.toggleMast(s.input(0));
+    assert(drive.extend);
+    for(int i=0;i<50;i++)s.turn(drive,0,1);
+    assert(s.setting==1);
+    for(int i=0;i<50;i++)s.turn(drive,1,-1);
+    drive.step(.02f,s.input(1),0);
+    s.source(drive,0);
+    assert(!s.dial && s.input(.75f)==.75f);
+    s.turn(drive,.75f,-1);
+    assert(s.setting==.70f);
+    s.update(Mast{},1);
+    assert(!s.dial && !s.position && !s.setting);
     Mast m;
     m.step(.02f,1,0);
     assert(!m.master && !m.demand && !m.deployment);

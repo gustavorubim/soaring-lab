@@ -1,5 +1,5 @@
 #define NOMINMAX
-#include "mast.h"
+#include "selector.h"
 #include "airframe.h"
 #include <cstring>
 #include <XPLMPlugin.h>
@@ -10,6 +10,9 @@
 #include "audio.h"
 namespace {
 Mast mast;
+Selector selector;
+XPLMCommandRef upCmd,downCmd,sourceCmd;
+XPLMDataRef knobRef,switchRef,dialRef;
 Airframe air;
 XPLMDataRef flexRef,waterRef,dumpRef,tempRef,limitRef,stations,gLoad,alpha,oat,ground,trim,agl;
 XPLMCommandRef dumpCmd,glideCmd;
@@ -66,7 +69,11 @@ int operate(XPLMCommandRef command,XPLMCommandPhase event,void*) {
     }
     if(active && owner && event==xplm_CommandBegin && !XPLMGetDatai(replay)) {
         if(command==masterCmd) mast.toggleMaster();
-        if(command==mastCmd) mast.toggleMast(first(handle));
+        const auto axis=first(handle);
+        if(command==mastCmd) mast.toggleMast(selector.input(axis));
+        if(command==sourceCmd) selector.source(mast,axis);
+        if(command==upCmd||command==downCmd) selector.turn(mast,axis,command==upCmd?1:-1);
+        selector.update(mast,axis);
     }
     return 0;
 }
@@ -85,7 +92,7 @@ void identify() {
     XPLMGetNthAircraftModel(0,name,path);
     active = _stricmp(name,"JS3_RES.acf")==0;
     if (!active) release();
-    mast = {};air={};prepare=false;
+    mast = {};selector={};air={};prepare=false;
     sound.reset();
     masterOn=charge=rpm=kw=0;
     lastTime = -1;
@@ -130,6 +137,8 @@ float tick(float,float,int,void*) {
     // visual blades are indexed. The DCU reports zero when stowed.
     rpm=mast.deployment==1 && mast.demand>.025f ? std::abs(first(speed))*9.549297f : 0.f;
     kw=std::max(0.f,first(power)*.001f);
+    selector.update(mast,lever);
+    lever=selector.input(lever);
     if (charge<=0) lever=0;
     lever=std::min(lever,air.limit);
     if (!XPLMGetDatai(paused)) mast.step(dt, lever, angle);
@@ -190,13 +199,20 @@ PLUGIN_API int XPluginStart(char* name,char* id,char* desc) {
     socRef=expose("soaringlab/res/battery_percent",&charge);
     rpmRef=expose("soaringlab/res/rpm",&rpm);
     kwRef=expose("soaringlab/res/kw",&kw);
+    knobRef=expose("soaringlab/res/power_setting",&selector.position);
+    switchRef=expose("soaringlab/res/mast_switch",&selector.switchUp);
+    dialRef=expose("soaringlab/res/dial_mode",&selector.dial);
+    upCmd=XPLMCreateCommand("soaringlab/res/power_up","JS3 RES turn power dial clockwise");
+    downCmd=XPLMCreateCommand("soaringlab/res/power_down","JS3 RES turn power dial counterclockwise");
+    sourceCmd=XPLMCreateCommand("soaringlab/res/source","JS3 RES select dial or throttle axis at idle");
+    if(!knobRef||!switchRef||!dialRef||!upCmd||!downCmd||!sourceCmd)return 0;
     masterCmd=XPLMCreateCommand("soaringlab/res/master","JS3 RES master power");
     mastCmd=XPLMCreateCommand("soaringlab/res/pylon","JS3 RES extend or retract pylon");
     return masterRef && deploy && phase && stateRef && socRef && rpmRef && kwRef && masterCmd && mastCmd;
 }
 PLUGIN_API int XPluginEnable() {
     lastTime=-1;
-    for(auto c:{dumpCmd,glideCmd})XPLMRegisterCommandHandler(c,operate,1,nullptr);
+    for(auto c:{dumpCmd,glideCmd,upCmd,downCmd,sourceCmd})XPLMRegisterCommandHandler(c,operate,1,nullptr);
     XPLMRegisterCommandHandler(masterCmd,operate,1,nullptr);
     XPLMRegisterCommandHandler(mastCmd,operate,1,nullptr);
     XPLMRegisterFlightLoopCallback(tick,-1,nullptr);
@@ -207,7 +223,7 @@ PLUGIN_API void XPluginReceiveMessage(XPLMPluginID sender,int msg,void* param) {
 }
 PLUGIN_API void XPluginDisable() {
     sound.reset();
-    for(auto c:{dumpCmd,glideCmd})XPLMUnregisterCommandHandler(c,operate,1,nullptr);
+    for(auto c:{dumpCmd,glideCmd,upCmd,downCmd,sourceCmd})XPLMUnregisterCommandHandler(c,operate,1,nullptr);
     XPLMUnregisterCommandHandler(masterCmd,operate,1,nullptr);
     XPLMUnregisterCommandHandler(mastCmd,operate,1,nullptr);
     XPLMUnregisterFlightLoopCallback(tick,nullptr);
@@ -217,7 +233,7 @@ PLUGIN_API void XPluginStop() {
     sound.reset();
     XPLMUnregisterDataAccessor(masterRef);
     XPLMUnregisterDataAccessor(lcdRef);
-    for(auto d:{stateRef,socRef,rpmRef,kwRef,flexRef,dumpRef,waterRef,tempRef,limitRef}) XPLMUnregisterDataAccessor(d);
+    for(auto d:{knobRef,switchRef,dialRef,stateRef,socRef,rpmRef,kwRef,flexRef,dumpRef,waterRef,tempRef,limitRef}) XPLMUnregisterDataAccessor(d);
     XPLMUnregisterDataAccessor(deploy);
     XPLMUnregisterDataAccessor(phase);
 }

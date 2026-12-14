@@ -1,7 +1,11 @@
 # Soaring Lab release checklist
 
-**13 December 2026 · Windows prototype 0.3.0**
+**14 December 2026 · Windows prototype 0.3.1**
 The desktop package and both aircraft are installed on the development machine. This is a flyable development build. The nine dispatches in [PLAN.md](PLAN.md) define the scope of the first release.
+
+## 0.3.1 RES panel
+
+The [new motor controls](docs/COOKBOOK.md#launch-the-js3-res) include a separate mast toggle, an animated power encoder and a simulation-specific AXIS/DIAL selector. The [JS3 RES technical brochure](https://storage.e.jimdo.com/file/071e13c3-ff95-4c4e-b9d1-50fa3aeeac2d/JS3%20RES%20TECHNICAL%20BROCHURE_2023.pdf#page=6) describes a rotary power control. We show requested power in 5% steps and read actual RPM from the simulator.
 
 ## 0.3.0 flight tests
 
