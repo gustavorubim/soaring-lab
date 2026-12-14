@@ -2,8 +2,30 @@
 
 See [soaring weather](../../docs/soaring-weather.md) for the optional time-varying field. The baseline tests below use the fixed field.
 
-This Windows aircraft plugin is local to the JS3 and JS3 RES. All switches
-default to off. Three integer datarefs can be set from the app.
+This Windows aircraft plugin is local to the JS3 and JS3 RES. Training
+starts off. Three integer datarefs can be set from the app.
+
+### Cockpit check
+
+With avionics powered, the plugin enables X-Plane's total-energy audio once.
+The **VARIO AUDIO** switch above the round blue instrument toggles it.
+This works with the desktop closed and with XCSoar on the centre screen.
+The sound follows measured total energy, including the glider's own sink.
+
+In an unpaused glide above 75 m AGL, with motor power below 300 W and
+true airspeed from 18 to under 65 m/s, click the **clock at the bottom of
+the violet instrument**. With no field it starts a regional practice field.
+With existing markers it uses their positions. Click again for markers only.
+The command is `soaringlab/lift/toggle`. The app's **Off** removes the field.
+
+When the field is visible the clock shows the training state. **MARKERS**
+means no practice force. **GROUND**, **MOTOR**, **LOW AGL**, **SPEED** or
+**NO DATA** inhibit assistance. Once clear, click again to enable it.
+**CEILING** means the thermal layer has ended. **LIFT ON** reports
+**UPDRAFT**, **NEUTRAL** or **SINK** from the applied energy contribution.
+An updraft can reduce sink without producing a net climb. Use the blue
+TE instrument for the result. The read-only `soaringlab/lift/updraft`
+reports the contribution in m/s for both fixed and dynamic fields.
 
 | Dataref | Effect |
 |---|---|

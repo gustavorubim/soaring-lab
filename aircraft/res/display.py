@@ -109,6 +109,8 @@ def export(name):
         (-.107,.068,.017,.019,'sim/electrical/battery_1_toggle','Instrument battery'),
         (-.153,.010,.016,.012,'sim/systems/avionics_toggle','Avionics'),
         (0,.100,.058,.014,'soaringlab/glide/prepare','Prepare neutral glide'),
+        (.085,.069,.016,.023,'sim/systems/total_energy_audio_toggle','Vario audio on / off'),
+        (.099,-.072,.050,.022,'soaringlab/lift/toggle','Practice lift - click in a glide to activate or return to markers'),
         (.104,.067,.018,.016,'sim/flight_controls/canopy_toggle','Canopy'),
         (.124,.067,.016,.016,'sim/flight_controls/glider_all_release','Release launch cable')]:
         commands.append('ATTR_manip_command hand '+name_+' '+tip)
@@ -189,8 +191,26 @@ def instruments(res=False):
     quad(.099,-.052,.0078,.051,.066,(2090,1170,2840,2140))
     number(.104,-.034,[4,5,6],.013)
     number(.104,-.0529,[10,11,12],.013)
+    # Keep the clock when training is off. With training on, use the same
+    # area for the actual plugin state, even when XCSoar fills the centre.
+    key='soaringlab/lift/indication'
+    commands.extend(['ANIM_begin',f'ANIM_hide 0.5 20 {key}'])
     number(.0965,-.0736,[16,17],.0104)
     number(.112,-.0736,[18,19],.0104)
+    commands.append('ANIM_end')
+    for i,(title,value) in enumerate([
+            ('PRACTICE','MARKERS'),('INHIBIT','GROUND'),('INHIBIT','MOTOR'),
+            ('INHIBIT','LOW AGL'),('INHIBIT','SPEED'),('INHIBIT','NO DATA'),
+            ('LIFT ON','NEUTRAL'),('LIFT ON','UPDRAFT'),('LIFT ON','SINK'),
+            ('INHIBIT','CEILING')],1):
+        l,t=5+598*((i-1)%5),2350+300*((i-1)//5)
+        area=(l,t,l+590,t+285)
+        draw.rectangle(area,'#171a3c')
+        text(l+295,t+64,title,78,'#b4b9fe')
+        text(l+295,t+185,value,105,'#8df9c6' if i in (7,8) else '#ffc663')
+        commands.extend(['ANIM_begin',f'ANIM_hide -1 {i-.5} {key}',f'ANIM_hide {i+.5} 20 {key}'])
+        quad(.103,-.0724,.0082,.042,.021,area)
+        commands.append('ANIM_end')
     # Compact navigation repeater with a heading rose and groundspeed.
     draw.rectangle((3000,1200,3960,1940),'#102134')
     draw.ellipse((3020,1330,3550,1860),'#bbe4f5',outline='#78bad5',width=16)

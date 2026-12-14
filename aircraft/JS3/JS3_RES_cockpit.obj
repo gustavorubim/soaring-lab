@@ -6,7 +6,7 @@ TEXTURE RES_DCU.png
 TEXTURE_LIT RES_DCU_LIT.png
 GLOBAL_cockpit_lit
 GLOBAL_no_shadow
-POINT_COUNTS 1865 0 0 2892
+POINT_COUNTS 1913 0 0 2964
 
 VT -0.06 0.0994049 1.0368115 0 0.309017 0.9510565 0 0
 VT 0.06 0.0994049 1.0368115 0 0.309017 0.9510565 1 0
@@ -1453,6 +1453,46 @@ VT 0.11200000 0.10978481 1.03251361 0.00000000 0.30901699 0.95105652 0.22045898 
 VT 0.11876000 0.10978481 1.03251361 0.00000000 0.30901699 0.95105652 0.24340820 0.46313477
 VT 0.11876000 0.11967580 1.02929983 0.00000000 0.30901699 0.95105652 0.24340820 0.49926758
 VT 0.11200000 0.11967580 1.02929983 0.00000000 0.30901699 0.95105652 0.22045898 0.49926758
+VT 0.08200000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.00122070 0.35668945
+VT 0.12400000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.14526367 0.35668945
+VT 0.12400000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.14526367 0.42626953
+VT 0.08200000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.00122070 0.42626953
+VT 0.08200000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.14721680 0.35668945
+VT 0.12400000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.29125977 0.35668945
+VT 0.12400000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.29125977 0.42626953
+VT 0.08200000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.14721680 0.42626953
+VT 0.08200000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.29321289 0.35668945
+VT 0.12400000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.43725586 0.35668945
+VT 0.12400000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.43725586 0.42626953
+VT 0.08200000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.29321289 0.42626953
+VT 0.08200000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.43920898 0.35668945
+VT 0.12400000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.58325195 0.35668945
+VT 0.12400000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.58325195 0.42626953
+VT 0.08200000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.43920898 0.42626953
+VT 0.08200000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.58520508 0.35668945
+VT 0.12400000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.72924805 0.35668945
+VT 0.12400000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.72924805 0.42626953
+VT 0.08200000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.58520508 0.42626953
+VT 0.08200000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.00122070 0.28344727
+VT 0.12400000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.14526367 0.28344727
+VT 0.12400000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.14526367 0.35302734
+VT 0.08200000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.00122070 0.35302734
+VT 0.08200000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.14721680 0.28344727
+VT 0.12400000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.29125977 0.28344727
+VT 0.12400000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.29125977 0.35302734
+VT 0.08200000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.14721680 0.35302734
+VT 0.08200000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.29321289 0.28344727
+VT 0.12400000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.43725586 0.28344727
+VT 0.12400000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.43725586 0.35302734
+VT 0.08200000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.29321289 0.35302734
+VT 0.08200000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.43920898 0.28344727
+VT 0.12400000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.58325195 0.28344727
+VT 0.12400000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.58325195 0.35302734
+VT 0.08200000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.43920898 0.35302734
+VT 0.08200000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.58520508 0.28344727
+VT 0.12400000 0.10591020 1.03385666 0.00000000 0.30901699 0.95105652 0.72924805 0.28344727
+VT 0.12400000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.72924805 0.35302734
+VT 0.08200000 0.12588239 1.02736731 0.00000000 0.30901699 0.95105652 0.58520508 0.35302734
 VT -0.20100000 0.11805522 1.02948992 0.00000000 0.30901699 0.95105652 0.73242188 0.52636719
 VT -0.15700000 0.11805522 1.02948992 0.00000000 0.30901699 0.95105652 0.96679688 0.52636719
 VT -0.15700000 0.14658692 1.02021941 0.00000000 0.30901699 0.95105652 0.96679688 0.70703125
@@ -1865,6 +1905,14 @@ VT -0.02900000 0.27870154 0.99642938 0.00000000 0.30901699 0.95105652 0.00000000
 VT 0.02900000 0.27870154 0.99642938 0.00000000 0.30901699 0.95105652 0.00024414 0.99975586
 VT 0.02900000 0.29201634 0.99210314 0.00000000 0.30901699 0.95105652 0.00024414 1.00000000
 VT -0.02900000 0.29201634 0.99210314 0.00000000 0.30901699 0.95105652 0.00000000 1.00000000
+VT 0.07700000 0.24493904 1.00739948 0.00000000 0.30901699 0.95105652 0.00000000 0.99975586
+VT 0.09300000 0.24493904 1.00739948 0.00000000 0.30901699 0.95105652 0.00024414 0.99975586
+VT 0.09300000 0.26681334 1.00029209 0.00000000 0.30901699 0.95105652 0.00024414 1.00000000
+VT 0.07700000 0.26681334 1.00029209 0.00000000 0.30901699 0.95105652 0.00000000 1.00000000
+VT 0.07400000 0.11131560 1.05081637 0.00000000 0.30901699 0.95105652 0.00000000 0.99975586
+VT 0.12400000 0.11131560 1.05081637 0.00000000 0.30901699 0.95105652 0.00024414 0.99975586
+VT 0.12400000 0.13223884 1.04401800 0.00000000 0.30901699 0.95105652 0.00024414 1.00000000
+VT 0.07400000 0.13223884 1.04401800 0.00000000 0.30901699 0.95105652 0.00000000 1.00000000
 VT 0.09500000 0.24636562 1.00693596 0.00000000 0.30901699 0.95105652 0.00000000 0.99975586
 VT 0.11300000 0.24636562 1.00693596 0.00000000 0.30901699 0.95105652 0.00024414 0.99975586
 VT 0.11300000 0.26158253 1.00199169 0.00000000 0.30901699 0.95105652 0.00024414 1.00000000
@@ -4766,6 +4814,78 @@ IDX 1862
 IDX 1861
 IDX 1864
 IDX 1863
+IDX 1865
+IDX 1867
+IDX 1866
+IDX 1865
+IDX 1868
+IDX 1867
+IDX 1869
+IDX 1871
+IDX 1870
+IDX 1869
+IDX 1872
+IDX 1871
+IDX 1873
+IDX 1875
+IDX 1874
+IDX 1873
+IDX 1876
+IDX 1875
+IDX 1877
+IDX 1879
+IDX 1878
+IDX 1877
+IDX 1880
+IDX 1879
+IDX 1881
+IDX 1883
+IDX 1882
+IDX 1881
+IDX 1884
+IDX 1883
+IDX 1885
+IDX 1887
+IDX 1886
+IDX 1885
+IDX 1888
+IDX 1887
+IDX 1889
+IDX 1891
+IDX 1890
+IDX 1889
+IDX 1892
+IDX 1891
+IDX 1893
+IDX 1895
+IDX 1894
+IDX 1893
+IDX 1896
+IDX 1895
+IDX 1897
+IDX 1899
+IDX 1898
+IDX 1897
+IDX 1900
+IDX 1899
+IDX 1901
+IDX 1903
+IDX 1902
+IDX 1901
+IDX 1904
+IDX 1903
+IDX 1905
+IDX 1907
+IDX 1906
+IDX 1905
+IDX 1908
+IDX 1907
+IDX 1909
+IDX 1911
+IDX 1910
+IDX 1909
+IDX 1912
+IDX 1911
 
 ANIM_begin
 ANIM_trans 0 0.08 0.48 0 0.08 0.48 0 0 none
@@ -6278,6 +6398,8 @@ ANIM_hide 9.5 15 soaringlab/panel/digits[12]
 TRIS 2016 6
 ANIM_end
 ANIM_begin
+ANIM_hide 0.5 20 soaringlab/lift/indication
+ANIM_begin
 ANIM_hide -2 -0.5 soaringlab/panel/digits[16]
 ANIM_hide 0.5 15 soaringlab/panel/digits[16]
 TRIS 2022 6
@@ -6477,505 +6599,560 @@ ANIM_hide -2 8.5 soaringlab/panel/digits[19]
 ANIM_hide 9.5 15 soaringlab/panel/digits[19]
 TRIS 2256 6
 ANIM_end
+ANIM_end
+ANIM_begin
+ANIM_hide -1 0.5 soaringlab/lift/indication
+ANIM_hide 1.5 20 soaringlab/lift/indication
 TRIS 2262 6
+ANIM_end
+ANIM_begin
+ANIM_hide -1 1.5 soaringlab/lift/indication
+ANIM_hide 2.5 20 soaringlab/lift/indication
+TRIS 2268 6
+ANIM_end
+ANIM_begin
+ANIM_hide -1 2.5 soaringlab/lift/indication
+ANIM_hide 3.5 20 soaringlab/lift/indication
+TRIS 2274 6
+ANIM_end
+ANIM_begin
+ANIM_hide -1 3.5 soaringlab/lift/indication
+ANIM_hide 4.5 20 soaringlab/lift/indication
+TRIS 2280 6
+ANIM_end
+ANIM_begin
+ANIM_hide -1 4.5 soaringlab/lift/indication
+ANIM_hide 5.5 20 soaringlab/lift/indication
+TRIS 2286 6
+ANIM_end
+ANIM_begin
+ANIM_hide -1 5.5 soaringlab/lift/indication
+ANIM_hide 6.5 20 soaringlab/lift/indication
+TRIS 2292 6
+ANIM_end
+ANIM_begin
+ANIM_hide -1 6.5 soaringlab/lift/indication
+ANIM_hide 7.5 20 soaringlab/lift/indication
+TRIS 2298 6
+ANIM_end
+ANIM_begin
+ANIM_hide -1 7.5 soaringlab/lift/indication
+ANIM_hide 8.5 20 soaringlab/lift/indication
+TRIS 2304 6
+ANIM_end
+ANIM_begin
+ANIM_hide -1 8.5 soaringlab/lift/indication
+ANIM_hide 9.5 20 soaringlab/lift/indication
+TRIS 2310 6
+ANIM_end
+ANIM_begin
+ANIM_hide -1 9.5 soaringlab/lift/indication
+ANIM_hide 10.5 20 soaringlab/lift/indication
+TRIS 2316 6
+ANIM_end
+TRIS 2322 6
 ANIM_begin
 ANIM_hide -2 -0.5 soaringlab/panel/digits[7]
 ANIM_hide 0.5 15 soaringlab/panel/digits[7]
-TRIS 2268 6
+TRIS 2328 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 0.5 soaringlab/panel/digits[7]
 ANIM_hide 1.5 15 soaringlab/panel/digits[7]
-TRIS 2274 6
+TRIS 2334 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 1.5 soaringlab/panel/digits[7]
 ANIM_hide 2.5 15 soaringlab/panel/digits[7]
-TRIS 2280 6
+TRIS 2340 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 2.5 soaringlab/panel/digits[7]
 ANIM_hide 3.5 15 soaringlab/panel/digits[7]
-TRIS 2286 6
+TRIS 2346 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 3.5 soaringlab/panel/digits[7]
 ANIM_hide 4.5 15 soaringlab/panel/digits[7]
-TRIS 2292 6
+TRIS 2352 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 4.5 soaringlab/panel/digits[7]
 ANIM_hide 5.5 15 soaringlab/panel/digits[7]
-TRIS 2298 6
+TRIS 2358 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 5.5 soaringlab/panel/digits[7]
 ANIM_hide 6.5 15 soaringlab/panel/digits[7]
-TRIS 2304 6
+TRIS 2364 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 6.5 soaringlab/panel/digits[7]
 ANIM_hide 7.5 15 soaringlab/panel/digits[7]
-TRIS 2310 6
+TRIS 2370 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 7.5 soaringlab/panel/digits[7]
 ANIM_hide 8.5 15 soaringlab/panel/digits[7]
-TRIS 2316 6
+TRIS 2376 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 8.5 soaringlab/panel/digits[7]
 ANIM_hide 9.5 15 soaringlab/panel/digits[7]
-TRIS 2322 6
+TRIS 2382 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 -0.5 soaringlab/panel/digits[8]
 ANIM_hide 0.5 15 soaringlab/panel/digits[8]
-TRIS 2328 6
+TRIS 2388 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 0.5 soaringlab/panel/digits[8]
 ANIM_hide 1.5 15 soaringlab/panel/digits[8]
-TRIS 2334 6
+TRIS 2394 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 1.5 soaringlab/panel/digits[8]
 ANIM_hide 2.5 15 soaringlab/panel/digits[8]
-TRIS 2340 6
+TRIS 2400 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 2.5 soaringlab/panel/digits[8]
 ANIM_hide 3.5 15 soaringlab/panel/digits[8]
-TRIS 2346 6
+TRIS 2406 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 3.5 soaringlab/panel/digits[8]
 ANIM_hide 4.5 15 soaringlab/panel/digits[8]
-TRIS 2352 6
+TRIS 2412 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 4.5 soaringlab/panel/digits[8]
 ANIM_hide 5.5 15 soaringlab/panel/digits[8]
-TRIS 2358 6
+TRIS 2418 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 5.5 soaringlab/panel/digits[8]
 ANIM_hide 6.5 15 soaringlab/panel/digits[8]
-TRIS 2364 6
+TRIS 2424 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 6.5 soaringlab/panel/digits[8]
 ANIM_hide 7.5 15 soaringlab/panel/digits[8]
-TRIS 2370 6
+TRIS 2430 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 7.5 soaringlab/panel/digits[8]
 ANIM_hide 8.5 15 soaringlab/panel/digits[8]
-TRIS 2376 6
+TRIS 2436 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 8.5 soaringlab/panel/digits[8]
 ANIM_hide 9.5 15 soaringlab/panel/digits[8]
-TRIS 2382 6
+TRIS 2442 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 -0.5 soaringlab/panel/digits[9]
 ANIM_hide 0.5 15 soaringlab/panel/digits[9]
-TRIS 2388 6
+TRIS 2448 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 0.5 soaringlab/panel/digits[9]
 ANIM_hide 1.5 15 soaringlab/panel/digits[9]
-TRIS 2394 6
+TRIS 2454 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 1.5 soaringlab/panel/digits[9]
 ANIM_hide 2.5 15 soaringlab/panel/digits[9]
-TRIS 2400 6
+TRIS 2460 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 2.5 soaringlab/panel/digits[9]
 ANIM_hide 3.5 15 soaringlab/panel/digits[9]
-TRIS 2406 6
+TRIS 2466 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 3.5 soaringlab/panel/digits[9]
 ANIM_hide 4.5 15 soaringlab/panel/digits[9]
-TRIS 2412 6
+TRIS 2472 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 4.5 soaringlab/panel/digits[9]
 ANIM_hide 5.5 15 soaringlab/panel/digits[9]
-TRIS 2418 6
+TRIS 2478 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 5.5 soaringlab/panel/digits[9]
 ANIM_hide 6.5 15 soaringlab/panel/digits[9]
-TRIS 2424 6
+TRIS 2484 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 6.5 soaringlab/panel/digits[9]
 ANIM_hide 7.5 15 soaringlab/panel/digits[9]
-TRIS 2430 6
+TRIS 2490 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 7.5 soaringlab/panel/digits[9]
 ANIM_hide 8.5 15 soaringlab/panel/digits[9]
-TRIS 2436 6
+TRIS 2496 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 8.5 soaringlab/panel/digits[9]
 ANIM_hide 9.5 15 soaringlab/panel/digits[9]
-TRIS 2442 6
+TRIS 2502 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 -0.5 soaringlab/panel/digits[10]
 ANIM_hide 0.5 15 soaringlab/panel/digits[10]
-TRIS 2448 6
+TRIS 2508 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 0.5 soaringlab/panel/digits[10]
 ANIM_hide 1.5 15 soaringlab/panel/digits[10]
-TRIS 2454 6
+TRIS 2514 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 1.5 soaringlab/panel/digits[10]
 ANIM_hide 2.5 15 soaringlab/panel/digits[10]
-TRIS 2460 6
+TRIS 2520 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 2.5 soaringlab/panel/digits[10]
 ANIM_hide 3.5 15 soaringlab/panel/digits[10]
-TRIS 2466 6
+TRIS 2526 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 3.5 soaringlab/panel/digits[10]
 ANIM_hide 4.5 15 soaringlab/panel/digits[10]
-TRIS 2472 6
+TRIS 2532 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 4.5 soaringlab/panel/digits[10]
 ANIM_hide 5.5 15 soaringlab/panel/digits[10]
-TRIS 2478 6
+TRIS 2538 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 5.5 soaringlab/panel/digits[10]
 ANIM_hide 6.5 15 soaringlab/panel/digits[10]
-TRIS 2484 6
+TRIS 2544 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 6.5 soaringlab/panel/digits[10]
 ANIM_hide 7.5 15 soaringlab/panel/digits[10]
-TRIS 2490 6
+TRIS 2550 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 7.5 soaringlab/panel/digits[10]
 ANIM_hide 8.5 15 soaringlab/panel/digits[10]
-TRIS 2496 6
+TRIS 2556 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 8.5 soaringlab/panel/digits[10]
 ANIM_hide 9.5 15 soaringlab/panel/digits[10]
-TRIS 2502 6
+TRIS 2562 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 -0.5 soaringlab/panel/digits[11]
 ANIM_hide 0.5 15 soaringlab/panel/digits[11]
-TRIS 2508 6
+TRIS 2568 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 0.5 soaringlab/panel/digits[11]
 ANIM_hide 1.5 15 soaringlab/panel/digits[11]
-TRIS 2514 6
+TRIS 2574 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 1.5 soaringlab/panel/digits[11]
 ANIM_hide 2.5 15 soaringlab/panel/digits[11]
-TRIS 2520 6
+TRIS 2580 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 2.5 soaringlab/panel/digits[11]
 ANIM_hide 3.5 15 soaringlab/panel/digits[11]
-TRIS 2526 6
+TRIS 2586 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 3.5 soaringlab/panel/digits[11]
 ANIM_hide 4.5 15 soaringlab/panel/digits[11]
-TRIS 2532 6
+TRIS 2592 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 4.5 soaringlab/panel/digits[11]
 ANIM_hide 5.5 15 soaringlab/panel/digits[11]
-TRIS 2538 6
+TRIS 2598 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 5.5 soaringlab/panel/digits[11]
 ANIM_hide 6.5 15 soaringlab/panel/digits[11]
-TRIS 2544 6
+TRIS 2604 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 6.5 soaringlab/panel/digits[11]
 ANIM_hide 7.5 15 soaringlab/panel/digits[11]
-TRIS 2550 6
+TRIS 2610 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 7.5 soaringlab/panel/digits[11]
 ANIM_hide 8.5 15 soaringlab/panel/digits[11]
-TRIS 2556 6
+TRIS 2616 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 8.5 soaringlab/panel/digits[11]
 ANIM_hide 9.5 15 soaringlab/panel/digits[11]
-TRIS 2562 6
+TRIS 2622 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 -0.5 soaringlab/panel/digits[12]
 ANIM_hide 0.5 15 soaringlab/panel/digits[12]
-TRIS 2568 6
+TRIS 2628 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 0.5 soaringlab/panel/digits[12]
 ANIM_hide 1.5 15 soaringlab/panel/digits[12]
-TRIS 2574 6
+TRIS 2634 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 1.5 soaringlab/panel/digits[12]
 ANIM_hide 2.5 15 soaringlab/panel/digits[12]
-TRIS 2580 6
+TRIS 2640 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 2.5 soaringlab/panel/digits[12]
 ANIM_hide 3.5 15 soaringlab/panel/digits[12]
-TRIS 2586 6
+TRIS 2646 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 3.5 soaringlab/panel/digits[12]
 ANIM_hide 4.5 15 soaringlab/panel/digits[12]
-TRIS 2592 6
+TRIS 2652 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 4.5 soaringlab/panel/digits[12]
 ANIM_hide 5.5 15 soaringlab/panel/digits[12]
-TRIS 2598 6
+TRIS 2658 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 5.5 soaringlab/panel/digits[12]
 ANIM_hide 6.5 15 soaringlab/panel/digits[12]
-TRIS 2604 6
+TRIS 2664 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 6.5 soaringlab/panel/digits[12]
 ANIM_hide 7.5 15 soaringlab/panel/digits[12]
-TRIS 2610 6
+TRIS 2670 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 7.5 soaringlab/panel/digits[12]
 ANIM_hide 8.5 15 soaringlab/panel/digits[12]
-TRIS 2616 6
+TRIS 2676 6
 ANIM_end
 ANIM_begin
 ANIM_hide -2 8.5 soaringlab/panel/digits[12]
 ANIM_hide 9.5 15 soaringlab/panel/digits[12]
-TRIS 2622 6
+TRIS 2682 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 0 sim/flightmodel/position/mag_psi
 ANIM_hide 10 365 sim/flightmodel/position/mag_psi
-TRIS 2628 6
+TRIS 2688 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 10 sim/flightmodel/position/mag_psi
 ANIM_hide 20 365 sim/flightmodel/position/mag_psi
-TRIS 2634 6
+TRIS 2694 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 20 sim/flightmodel/position/mag_psi
 ANIM_hide 30 365 sim/flightmodel/position/mag_psi
-TRIS 2640 6
+TRIS 2700 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 30 sim/flightmodel/position/mag_psi
 ANIM_hide 40 365 sim/flightmodel/position/mag_psi
-TRIS 2646 6
+TRIS 2706 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 40 sim/flightmodel/position/mag_psi
 ANIM_hide 50 365 sim/flightmodel/position/mag_psi
-TRIS 2652 6
+TRIS 2712 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 50 sim/flightmodel/position/mag_psi
 ANIM_hide 60 365 sim/flightmodel/position/mag_psi
-TRIS 2658 6
+TRIS 2718 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 60 sim/flightmodel/position/mag_psi
 ANIM_hide 70 365 sim/flightmodel/position/mag_psi
-TRIS 2664 6
+TRIS 2724 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 70 sim/flightmodel/position/mag_psi
 ANIM_hide 80 365 sim/flightmodel/position/mag_psi
-TRIS 2670 6
+TRIS 2730 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 80 sim/flightmodel/position/mag_psi
 ANIM_hide 90 365 sim/flightmodel/position/mag_psi
-TRIS 2676 6
+TRIS 2736 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 90 sim/flightmodel/position/mag_psi
 ANIM_hide 100 365 sim/flightmodel/position/mag_psi
-TRIS 2682 6
+TRIS 2742 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 100 sim/flightmodel/position/mag_psi
 ANIM_hide 110 365 sim/flightmodel/position/mag_psi
-TRIS 2688 6
+TRIS 2748 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 110 sim/flightmodel/position/mag_psi
 ANIM_hide 120 365 sim/flightmodel/position/mag_psi
-TRIS 2694 6
+TRIS 2754 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 120 sim/flightmodel/position/mag_psi
 ANIM_hide 130 365 sim/flightmodel/position/mag_psi
-TRIS 2700 6
+TRIS 2760 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 130 sim/flightmodel/position/mag_psi
 ANIM_hide 140 365 sim/flightmodel/position/mag_psi
-TRIS 2706 6
+TRIS 2766 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 140 sim/flightmodel/position/mag_psi
 ANIM_hide 150 365 sim/flightmodel/position/mag_psi
-TRIS 2712 6
+TRIS 2772 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 150 sim/flightmodel/position/mag_psi
 ANIM_hide 160 365 sim/flightmodel/position/mag_psi
-TRIS 2718 6
+TRIS 2778 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 160 sim/flightmodel/position/mag_psi
 ANIM_hide 170 365 sim/flightmodel/position/mag_psi
-TRIS 2724 6
+TRIS 2784 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 170 sim/flightmodel/position/mag_psi
 ANIM_hide 180 365 sim/flightmodel/position/mag_psi
-TRIS 2730 6
+TRIS 2790 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 180 sim/flightmodel/position/mag_psi
 ANIM_hide 190 365 sim/flightmodel/position/mag_psi
-TRIS 2736 6
+TRIS 2796 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 190 sim/flightmodel/position/mag_psi
 ANIM_hide 200 365 sim/flightmodel/position/mag_psi
-TRIS 2742 6
+TRIS 2802 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 200 sim/flightmodel/position/mag_psi
 ANIM_hide 210 365 sim/flightmodel/position/mag_psi
-TRIS 2748 6
+TRIS 2808 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 210 sim/flightmodel/position/mag_psi
 ANIM_hide 220 365 sim/flightmodel/position/mag_psi
-TRIS 2754 6
+TRIS 2814 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 220 sim/flightmodel/position/mag_psi
 ANIM_hide 230 365 sim/flightmodel/position/mag_psi
-TRIS 2760 6
+TRIS 2820 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 230 sim/flightmodel/position/mag_psi
 ANIM_hide 240 365 sim/flightmodel/position/mag_psi
-TRIS 2766 6
+TRIS 2826 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 240 sim/flightmodel/position/mag_psi
 ANIM_hide 250 365 sim/flightmodel/position/mag_psi
-TRIS 2772 6
+TRIS 2832 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 250 sim/flightmodel/position/mag_psi
 ANIM_hide 260 365 sim/flightmodel/position/mag_psi
-TRIS 2778 6
+TRIS 2838 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 260 sim/flightmodel/position/mag_psi
 ANIM_hide 270 365 sim/flightmodel/position/mag_psi
-TRIS 2784 6
+TRIS 2844 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 270 sim/flightmodel/position/mag_psi
 ANIM_hide 280 365 sim/flightmodel/position/mag_psi
-TRIS 2790 6
+TRIS 2850 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 280 sim/flightmodel/position/mag_psi
 ANIM_hide 290 365 sim/flightmodel/position/mag_psi
-TRIS 2796 6
+TRIS 2856 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 290 sim/flightmodel/position/mag_psi
 ANIM_hide 300 365 sim/flightmodel/position/mag_psi
-TRIS 2802 6
+TRIS 2862 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 300 sim/flightmodel/position/mag_psi
 ANIM_hide 310 365 sim/flightmodel/position/mag_psi
-TRIS 2808 6
+TRIS 2868 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 310 sim/flightmodel/position/mag_psi
 ANIM_hide 320 365 sim/flightmodel/position/mag_psi
-TRIS 2814 6
+TRIS 2874 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 320 sim/flightmodel/position/mag_psi
 ANIM_hide 330 365 sim/flightmodel/position/mag_psi
-TRIS 2820 6
+TRIS 2880 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 330 sim/flightmodel/position/mag_psi
 ANIM_hide 340 365 sim/flightmodel/position/mag_psi
-TRIS 2826 6
+TRIS 2886 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 340 sim/flightmodel/position/mag_psi
 ANIM_hide 350 365 sim/flightmodel/position/mag_psi
-TRIS 2832 6
+TRIS 2892 6
 ANIM_end
 ANIM_begin
 ANIM_hide -5 350 sim/flightmodel/position/mag_psi
 ANIM_hide 360 365 sim/flightmodel/position/mag_psi
-TRIS 2838 6
+TRIS 2898 6
 ANIM_end
 ANIM_end
 ATTR_draw_disable
 ATTR_manip_command hand soaringlab/panel/page Flight or systems page
-TRIS 2844 6
+TRIS 2904 6
 ATTR_manip_command hand soaringlab/panel/xcsoar Open XCSoar
-TRIS 2850 6
+TRIS 2910 6
 ATTR_manip_command hand soaringlab/panel/drain Systems page only: toggle wing water
-TRIS 2856 6
+TRIS 2916 6
 ATTR_manip_command hand sim/electrical/battery_1_toggle Instrument battery
-TRIS 2862 6
+TRIS 2922 6
 ATTR_manip_command hand sim/systems/avionics_toggle Avionics
-TRIS 2868 6
+TRIS 2928 6
 ATTR_manip_command hand soaringlab/glide/prepare Prepare neutral glide
-TRIS 2874 6
+TRIS 2934 6
+ATTR_manip_command hand sim/systems/total_energy_audio_toggle Vario audio on / off
+TRIS 2940 6
+ATTR_manip_command hand soaringlab/lift/toggle Practice lift - click in a glide to activate or return to markers
+TRIS 2946 6
 ATTR_manip_command hand sim/flight_controls/canopy_toggle Canopy
-TRIS 2880 6
+TRIS 2952 6
 ATTR_manip_command hand sim/flight_controls/glider_all_release Release launch cable
-TRIS 2886 6
+TRIS 2958 6
 ATTR_manip_none
 ATTR_draw_enable
 ANIM_end

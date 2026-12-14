@@ -638,7 +638,7 @@ def panel():
         vario_case()
         toggle(-.107,.068,"sim/cockpit2/electrical/battery_on[0]")
         toggle(-.091,.068)
-        toggle(.085,.069)
+        toggle(.085,.069,"sim/cockpit2/switches/total_energy_audio_on")
         toggle(.101,.069)
         toggle(-.153,.010,"sim/cockpit2/switches/avionics_power_on")
         toggle(-.176,-.009,cap="blue")

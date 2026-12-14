@@ -51,6 +51,22 @@ struct Inputs {
 Ref showRef=nullptr, activeRef=nullptr;
 Ref placedRef=nullptr, latRef=nullptr, lonRef=nullptr;
 bool enabled=false, visible=false, active=false;
+// The supplementary instrument displays these codes (res/display.py).
+enum Indication { Off, Markers, Ground, Motor, Low, Speed, Unavailable, Neutral, Rising, Sink, Ceiling };
+Indication indication=Off;
+int readIndication(void*){return visible ? indication : Off;}
+Ref indicationRef=nullptr;
+XPLMCommandRef toggleCmd=nullptr;
+bool audioPending=true;
+void indicate(Indication value) {
+    if(indication==value)return;
+    if(value<=Unavailable || value==Ceiling || indication<=Unavailable || indication==Ceiling){
+        static constexpr const char* names[]={"off","markers only","on ground","motor power","low AGL",
+            "airspeed outside range","data unavailable","active","updraft","sink","above thermal ceiling"};
+        XPLMDebugString((std::string("SoaringLift: ")+names[value]+"\n").c_str());
+    }
+    indication=value;
+}
 bool placed=false;
 double latitude=0, longitude=0;
 constexpr std::array<const char*,4> names{"climb","sink","level","practice"};
@@ -229,6 +245,7 @@ bool ownAircraft() {
 }
 
 void clear() {
+    indicate(Off);
     field=false;
     version=ceiling=0;
     initialized=false;
@@ -304,6 +321,16 @@ void writeSwitch(void* context,int value) {
         active=visible && value==1;
     }
 }
+int togglePractice(XPLMCommandRef,XPLMCommandPhase phase,void*) {
+    if(phase==xplm_CommandBegin && enabled && ownAircraft() && !XPLMGetDatai(data.replay)){
+        if(!visible){
+            writeSwitch(&field,1);
+            writeSwitch(&visible,1);
+        }
+        writeSwitch(&active,!active);
+    }
+    return 0;
+}
 Ref registerSwitch(const char* name,bool& state) {
     return XPLMRegisterDataAccessor(name,xplmType_Int,1,readSwitch,writeSwitch,
         nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,
@@ -318,6 +345,8 @@ Ref registerDegrees(const char* name,double& degrees) {
         nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,&degrees,nullptr);
 }
 void unregisterRefs() {
+    if(indicationRef)XPLMUnregisterDataAccessor(indicationRef);
+    indicationRef=nullptr;
     for(auto& s:settings)if(s.ref){XPLMUnregisterDataAccessor(s.ref);s.ref=nullptr;}
     for(auto r:{elapsedRef,updraftRef,torqueRef,heatRef,waveRef,rotorRef,frontRef,surfaceRef})if(r)XPLMUnregisterDataAccessor(r);
     elapsedRef=updraftRef=torqueRef=heatRef=waveRef=rotorRef=frontRef=surfaceRef=nullptr;
@@ -392,6 +421,18 @@ bool refresh(Point pos) {
 
 float tick(float,float,int,void*) {
     torque=updraft=0;
+    // Use the simulator's own sound, independent of the desktop and of XCSoar.
+    // Only initialise once. A pilot who switches it off must stay muted.
+    if(audioPending && !XPLMGetDatai(data.replay) && ownAircraft()){
+        auto on=XPLMFindDataRef("sim/cockpit2/switches/total_energy_audio_on");
+        auto cmd=XPLMFindCommand("sim/systems/total_energy_audio_toggle");
+        auto avionics=XPLMFindDataRef("sim/cockpit2/switches/avionics_power_on");
+        if(on && cmd && avionics && XPLMGetDatai(avionics)){
+            audioPending=false;
+            if(!XPLMGetDatai(on))XPLMCommandOnce(cmd);
+            XPLMDebugString(XPLMGetDatai(on)?"SoaringLift: vario audio on.\n":"SoaringLift: vario audio off.\n");
+        }
+    }
     if (!visible) {
         if (initialized) clear();
         return -1;
@@ -492,20 +533,28 @@ float tick(float,float,int,void*) {
             nextSample=(nextSample+1)%pending.size();
         }
     }
-    if (active) {
-        if (!airborne || !powerKnown || watts>=300 || !(tas>=18 && tas<65) ||
-            !(XPLMGetDataf(data.altitude)>75) || !data.force || !XPLMCanWriteDataRef(data.force)) {
-            active=false;
-            return -1;
-        }
+    const auto agl=XPLMGetDataf(data.altitude);
+    const auto blocked=!airborne ? Ground : !powerKnown || !std::isfinite(agl+tas) ? Unavailable :
+        watts>=300 ? Motor : agl<=75 ? Low : !(tas>=18 && tas<65) ? Speed :
+        !data.force || !XPLMCanWriteDataRef(data.force) ? Unavailable : Off;
+    if(blocked!=Off){
+        active=false;
+        indicate(blocked);
+        return -1;
+    }
+    if (!active)indicate(Markers);
+    else {
         const auto mass=XPLMGetDataf(data.kg);
+        if(!(mass>100 && mass<1000)){active=false;indicate(Unavailable);return -1;}
         auto sample=pos;
+        bool above=false;
         if(version) {
             // Regional columns extend down to the AGL guard. Keep the final
             // 75 m taper below a common MSL ceiling, including runway starts.
             double lat,lon,alt;
             XPLMLocalToWorld(pos.x,pos.y,pos.z,&lat,&lon,&alt);
-            if(!std::isfinite(alt)){active=false;return -1;}
+            if(!std::isfinite(alt)){active=false;indicate(Unavailable);return -1;}
+            above=alt>=(dynamicSky?day.base:ceiling);
             sample.y=std::max(0.,alt-ceiling+300.);
         }
         auto contribution=[&](Point p) {
@@ -522,7 +571,7 @@ float tick(float,float,int,void*) {
             const double heading=XPLMGetDataf(data.heading)*sky::rad;
             const double extent=4.2*std::cos(XPLMGetDataf(data.bank)*sky::rad);
             if(!std::isfinite(e+n+msl+heading+extent)||!(mass>100 && mass<1000)){
-                active=false;return -1;
+                active=false;indicate(Unavailable);return -1;
             }
             sky::Air air;
             int index=0;
@@ -537,22 +586,26 @@ float tick(float,float,int,void*) {
             for(size_t i=0;i<count;i++)include(local[i].source);
             const auto fade=sky::smooth((XPLMGetDataf(data.altitude)-75.)/90.);
             amount=float(std::clamp((air.w*heat+wave+rotor+front)*fade*mass*9.80665/tas,-320.,650.));
-            updraft=amount*tas/(mass*9.80665);
             if(data.roll && XPLMCanWriteDataRef(data.roll)){
                 auto prior=XPLMGetDataf(data.roll);
                 torque=std::clamp(air.moment(mass)*heat+rotor*65.,-350.,350.)*fade;
                 if(std::isfinite(prior)&&torque!=0)XPLMSetDataf(data.roll,prior+float(torque));
             }
         }
+        if(!std::isfinite(amount)){active=false;indicate(Unavailable);return -1;}
         if (amount!=0) {
             // X-Plane resets plugin contributions each frame. Preserve other publishers.
             float prior=XPLMGetDataf(data.force);
-            if (std::isfinite(prior)) XPLMSetDataf(data.force,prior-amount);
+            if (!std::isfinite(prior)){active=false;indicate(Unavailable);return -1;}
+            XPLMSetDataf(data.force,prior-amount);
         }
+        updraft=amount*tas/(mass*9.80665);
+        indicate(updraft>.05 ? Rising : updraft<-.05 ? Sink : above ? Ceiling : Neutral);
     }
     return -1;
 }
 void stop() {
+    if(enabled)XPLMUnregisterCommandHandler(toggleCmd,togglePractice,1,nullptr);
     if (enabled) XPLMUnregisterFlightLoopCallback(tick,nullptr);
     enabled=false;
     unload();
@@ -590,6 +643,10 @@ PLUGIN_API int XPluginStart(char* name,char* signature,char* desc) {
     torqueRef=registerDegrees("soaringlab/lift/roll_nm",torque);
     if(!surfaceRef||!rotorRef||!frontRef||!heatRef||!waveRef||!elapsedRef||!updraftRef||!torqueRef){unregisterRefs();return 0;}
     showRef=registerSwitch("soaringlab/lift/visible",visible);
+    indicationRef=XPLMRegisterDataAccessor("soaringlab/lift/indication",xplmType_Int,0,
+        readIndication,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,
+        nullptr,nullptr,nullptr,nullptr,&indication,nullptr);
+    toggleCmd=XPLMCreateCommand("soaringlab/lift/toggle","JS3 toggle practice lift or markers");
     activeRef=registerSwitch("soaringlab/lift/active",active);
     placedRef=XPLMRegisterDataAccessor("soaringlab/lift/placed",xplmType_Int,0,
         readSwitch,nullptr,nullptr,nullptr,nullptr,nullptr,
@@ -606,7 +663,7 @@ PLUGIN_API int XPluginStart(char* name,char* signature,char* desc) {
         c.lonRef=registerDegrees((base+"/longitude").c_str(),c.lon);
         if(!c.latRef || !c.lonRef) {unregisterRefs();return 0;}
     }
-    if (!showRef || !activeRef || !placedRef || !latRef || !lonRef || !fieldRef || !regionRef || !topRef) {
+    if (!toggleCmd || !indicationRef || !showRef || !activeRef || !placedRef || !latRef || !lonRef || !fieldRef || !regionRef || !topRef) {
         unregisterRefs();
         return 0;
     }
@@ -618,6 +675,8 @@ PLUGIN_API int XPluginEnable() {
         if (!load()) {unload(); return 0;}
     } catch (...) {unload(); return 0;}
     probe=XPLMCreateProbe(xplm_ProbeY);
+    audioPending=true;
+    XPLMRegisterCommandHandler(toggleCmd,togglePractice,1,nullptr);
     XPLMRegisterFlightLoopCallback(tick,-1,nullptr);
     enabled=true;
     return 1;

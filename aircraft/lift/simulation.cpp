@@ -15,8 +15,23 @@ static std::map<std::string,Ref> registered;
 static Point converted{};
 static int conversions=0;
 static double mappedLat=45.7398123456789, mappedLon=7.3688987654321;
+static int beeps=0,bindings=0;
+static auto& audio=values["sim/cockpit2/switches/total_energy_audio_on"];
 
 extern "C" {
+XPLMCommandRef XPLMFindCommand(const char* name){
+    assert(!strcmp(name,"sim/systems/total_energy_audio_toggle"));return &audio;
+}
+void XPLMCommandOnce(XPLMCommandRef c){assert(c==&audio);audio=1-audio;++beeps;}
+XPLMCommandRef XPLMCreateCommand(const char* name,const char*){
+    assert(!strcmp(name,"soaringlab/lift/toggle"));return &bindings;
+}
+void XPLMRegisterCommandHandler(XPLMCommandRef c,XPLMCommandCallback_f f,int,void*){
+    assert(c==&bindings && f==togglePractice);++bindings;
+}
+void XPLMUnregisterCommandHandler(XPLMCommandRef c,XPLMCommandCallback_f f,int,void*){
+    assert(c==&bindings && f==togglePractice);--bindings;
+}
 XPLMProbeRef XPLMCreateProbe(XPLMProbeType){return &objects;}
 void XPLMDestroyProbe(XPLMProbeRef){}
 XPLMProbeResult XPLMProbeTerrainXYZ(XPLMProbeRef,float,float,float,XPLMProbeInfo_t*){return xplm_ProbeMissed;}
@@ -72,7 +87,8 @@ Ref XPLMRegisterDataAccessor(const char* name,XPLMDataTypeID type,int writable,
         assert(type==xplmType_Int && flag==writer && ((getInt==readSwitch && setInt==writeSwitch)||(getInt==readSetting&&setInt==writeSetting)));
     } else {
         assert(!setInt && !setDbl && !writer);
-        if (type==xplmType_Int) assert(getInt==readSwitch && flag==&placed);
+        if (type==xplmType_Int) assert((getInt==readSwitch && flag==&placed) ||
+            (getInt==readIndication && flag==&indication));
         else assert((type==xplmType_Double && getDbl==readDegrees)||(type==xplmType_FloatArray && flag==surface.data()));
     }
     return flag;
@@ -89,7 +105,11 @@ int main(){
     auto step=[] {tick(0,0,0,nullptr);};
     char a[256],b[256],c[256];
     assert(XPluginStart(a,b,c) && XPluginEnable() && installed && objects==4);
-    assert(registered.size()==41);
+    assert(registered.size()==42 && bindings==1);
+    step();assert(!audio && !beeps);
+    values["sim/cockpit2/switches/avionics_power_on"]=1;
+    step();assert(audio==1 && beeps==1);
+    audio=0;step();assert(!audio && beeps==1);
     assert(sky::exposure(.6,.8,0,false,90,35,false)>sky::exposure(-.6,.8,0,false,90,35,false));
     assert(sky::exposure(0,1,0,true,0,50,false)<.05);
     assert(sky::exposure(0,1,0,false,0,25,true)<.3);
@@ -132,17 +152,25 @@ int main(){
     }
     assert(writes==0 && instances==121);
     assert(conversions==1 && readDegrees(latRef)==mappedLat && readDegrees(lonRef)==mappedLon);
-    writeSwitch(activeRef,1);
+    assert(indication==Markers && updraft==0);
+    togglePractice(toggleCmd,xplm_CommandBegin,nullptr);
+    togglePractice(toggleCmd,xplm_CommandEnd,nullptr);
     set(data.force,50);
     step();
+    assert(active && indication==Rising && std::abs(updraft-2)<.001);
     assert(writes==1 && std::abs(XPLMGetDataf(data.force)-(50-400*9.80665*2/30))<.001);
     set(data.paused,1); step(); assert(writes==1);
     set(data.paused,0);set(data.ground,1);step(); assert(!active && writes==1);
+    assert(indication==Ground && !updraft);
     set(data.ground,0);set(data.replay,1);step();assert(!visible && instances==0);
     unavailable();
     set(data.replay,0);path="Aircraft/Lab/JS3_RES.acf";
     writeSwitch(showRef,1);writeSwitch(activeRef,1);set(data.power,1200);step();
     assert(visible && !active && instances==1);
+    assert(indication==Motor && !updraft);
+    set(data.power,0);step();assert(indication==Markers && !active && writes==1);
+    set(data.airspeed,16);step();assert(indication==Speed);
+    set(data.airspeed,30);
     writeSwitch(activeRef,1);path="C:/Sim/Aircraft/Other/JS3.acf";step();
     assert(!visible && !active && !instances && writes==1);
     path="Aircraft/Lab/JS3.acf"; writeSwitch(showRef,1);step();
@@ -220,14 +248,23 @@ int main(){
     writeSetting(&settings[0],0);
     writeSwitch(activeRef,1);
     set(data.force,0);set(data.altitude,75);step();assert(!active && XPLMGetDataf(data.force)==0);
+    assert(indication==Low && !updraft);
     writeSwitch(showRef,0);step();assert(!field && !instances && !active && !count && !readDegrees(regionRef));
+    assert(readIndication(nullptr)==Off);
+    set(data.altitude,250);
+    togglePractice(toggleCmd,xplm_CommandBegin,nullptr);step();
+    assert(visible && field && active && readIndication(nullptr)==Neutral);
+    togglePractice(toggleCmd,xplm_CommandBegin,nullptr);step();
+    assert(!active && readIndication(nullptr)==Markers);
+    writeSwitch(showRef,0);step();
     writeSwitch(showRef,1);step();
     XPluginDisable();
     unavailable();
-    assert(!installed && !objects && !instances);
+    assert(!installed && !objects && !instances && !bindings);
+    audio=1;
     writeSwitch(showRef,1); assert(!visible);
     assert(XPluginEnable());writeSwitch(showRef,1);step();assert(instances==1);
     XPluginStop();
-    assert(!installed && !objects && !instances && registered.empty());
+    assert(!installed && !objects && !instances && registered.empty() && !bindings && audio==1 && beeps==1);
     puts("Lifecycle, paths, read-only placement, coordinates, force, aircraft isolation and cleanup passed");
 }

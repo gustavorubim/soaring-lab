@@ -166,6 +166,24 @@ See [day settings, live readings and limitations](soaring-weather.md). The scree
 
 ## Find lift in free flight
 
+**From the JS3 cockpit** · The switch marked **VARIO AUDIO** above the round
+blue gauge toggles X-Plane's total-energy sound. With the avionics on, it
+starts enabled. The blue gauge measures energy gain or loss in m/s.
+
+For a simulator practice run, glide above 75 m AGL, motor off, between
+18 and 65 m/s true airspeed (upper limit excluded). Click the **clock at the
+bottom of the violet instrument** to start practice lift. The aircraft can
+place a field even with the desktop closed. If rings are already visible,
+the button uses that field. Clicking again returns to **MARKERS**.
+
+- **MARKERS** means the rings give visual guidance only.
+- **INHIBIT** shows why practice lift is unavailable. After a ground start
+  or a powered climb, wait for **MARKERS** and click again.
+- **LIFT ON** shows **NEUTRAL**, **UPDRAFT** or **SINK**. A weak updraft
+  can reduce the glider's sink rate without producing a positive TE reading.
+  Watch for positive TE near the core. **CEILING** means the thermal layer
+  ends below you. The app's **Off** restores the clock.
+
 **Goal** · Find two options around the glider without creating a task. Keep the practice field in place through the XCSoar exercise.
 
 1. Open **Planner → Free flight**. If offered, click **Get map**. Adelaide is about 2 MB and the Alps about 40 MB. Wait for roads and place names. The download is stored locally. The grid also works without the download.
