@@ -1,8 +1,14 @@
 # Soaring Lab for X-Plane 12
 
-**Implementation plan · 13 December 2026 · Awaiting dispatch**
+**Implementation plan · 13 December 2026**
 
-Build one installable desktop product around an original **Jonker JS3 Rapture** add-on. The pilot uses Electron to install the aircraft, prepare a flight, open the bundled XCSoar computer, choose what lift to see in X-Plane and review the flight afterward. The JS3 is a first-release deliverable. Start its flight model and artwork in the first development cycle.
+The **Jonker JS3 Rapture** and **JS3 RES** must fly directly from X-Plane's aircraft chooser with only the aircraft package installed. No desktop app, background service, XCSoar installation, network connection or X-Plane Web API is required for normal flying. Aircraft plugins ship inside the aircraft folder. The optional Electron companion adds managed installation, XCSoar development tools, weather controls, training overlays, task planning and review.
+
+## Standalone release check
+
+1. Extract the aircraft ZIP on a clean installation. Leave the companion and XCSoar uninstalled. Select each glider in X-Plane and verify the flight instruments, trim, spoilers, flaps, gear and audio. Test a fresh airborne start and a reload using X-Plane alone. Preserve pilot inputs and saved flight states.
+2. Fly a tow and release in the JS3, then an electric self-launch and mast retraction in the RES. Complete a circuit and landing in each with native X-Plane weather.
+3. Verify that the centre display provides useful live information on its own. Make a lost data source obvious and avoid frozen readings. Repeat with the companion connected, closed in flight and reconnected. Check for uninterrupted flight controls, instruments and propulsion throughout.
 
 ## The flight that proves the product
 
