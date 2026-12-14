@@ -51,7 +51,7 @@ export function frameReader(ids) {
         }
         state.aircraft = path;
       } else {
-        const scalar = Array.isArray(value) ? value[0] : value;
+        const scalar = Array.isArray(value) ? (name==="ballast_kg"?value[1]+value[2]:value[0]) : value;
         if (!Number.isFinite(scalar)) throw new Error("Invalid " + name);
         state[name] = scalar;
       }
@@ -132,7 +132,7 @@ async function capture(seconds) {
     const ref = data.find((item) => item.name === name);
     if (!Number.isSafeInteger(ref?.id)) throw new Error("Missing dataref " + name);
     ids[key] = ref.id;
-    return ref.value_type.endsWith("_array") ? { id: ref.id, index: key === "ballast_kg" ? 1 : 0 } : { id: ref.id };
+    return key !== "ballast_kg" && ref.value_type.endsWith("_array") ? { id: ref.id, index: 0 } : { id: ref.id };
   });
   const read = frameReader(ids);
   const samples = [];

@@ -29,7 +29,7 @@ struct Voice {
     }
 };
 struct Sound {
-    Voice click,latch,servo,motor,wind;
+    Voice click,latch,servo,motor,wind,rumble;
     int last=-1,flaps=-1,brakes=-1,gear=-1;
     float spin=0;
     void init(){
@@ -53,6 +53,11 @@ struct Sound {
             return .44*std::sin(a)+.22*std::sin(2*a)+.12*std::sin(3*a)+
                 .105*std::sin(a*9)+.045*std::sin(a*18)+.035*std::sin(a*19);
         });
+        double low=0;
+        rumble.generate(rate,[&](double t){
+            low+=.028*(noise()-low);
+            return (low+.09*std::sin(tau*32*t))*(1+.34*std::sin(tau*9*t));
+        });
         double body=0,hiss=0;
         wind.generate(3*rate,[&](double t){
             const double x=noise();
@@ -61,11 +66,11 @@ struct Sound {
         });
     }
     void reset(){
-        for(auto v:{&click,&latch,&servo,&motor,&wind})v->stop();
+        for(auto v:{&click,&latch,&servo,&motor,&wind,&rumble})v->stop();
         last=flaps=brakes=gear=-1;
         spin=0;
     }
-    void update(int status,float rpm,float speed,float flap,float brake,int wheel,float dt){
+    void update(int status,float rpm,float speed,float flap,float brake,int wheel,float dt,float buffet){
         if(!std::isfinite(rpm+speed+flap+brake+dt)){reset();return;}
         int detent=int(std::round(flap*5)),lock=brake>.04f;
         if(last>=0){
@@ -79,6 +84,7 @@ struct Sound {
         spin+=(target-spin)*std::clamp(dt*(target>spin?3.f:1.8f),0.f,1.f);
         motor.play(.18f*spin,true);
         if(motor.channel)XPLMSetAudioPitch(motor.channel,std::max(.25f,spin));
+        rumble.play(.62f*buffet,true);
         wind.play(std::clamp((speed-12.f)*.0022f,0.f,.16f)*(1.f+std::clamp(brake,0.f,1.f)),true);
     }
 };

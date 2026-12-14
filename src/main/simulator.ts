@@ -20,7 +20,7 @@ async function resolveRefs(): Promise<(number|undefined)[]> {
   const mast=await find(refs.slice(7)).catch(()=>[undefined])
   const geo=await find(['sim/flightmodel/position/latitude','sim/flightmodel/position/longitude','sim/flightmodel/position/hpath'])
   const cell=await find(['soaringlab/lift/placed','soaringlab/lift/latitude','soaringlab/lift/longitude']).catch(()=>[undefined])
-  return [...core,...lift,...mast, ...Array(4-mast.length).fill(undefined),...geo,...cell]
+  return [...core,...lift,...mast, ...Array(4-mast.length).fill(undefined),...geo,...cell,...await find(['sim/time/total_flight_time_sec','sim/flightmodel/position/phi','sim/flightmodel/weight/m_total'])]
 }
 export async function weather(){
   const names=['aircraft/wind_now_speed_msc','aircraft/wind_now_direction_degt',
@@ -34,7 +34,7 @@ export async function weather(){
 }
 export async function status(){
   const ids=await resolveRefs()
-  const [acf,paused,kt,alt,te,visible,active,mast,dcu,soc,kw,lat,lon,track,placed,cellLat,cellLon]=await Promise.all(ids.map(id=>id===undefined?null:query('datarefs/'+id+'/value')))
+  const [acf,paused,kt,alt,te,visible,active,mast,dcu,soc,kw,lat,lon,track,placed,cellLat,cellLon,time,bank,mass]=await Promise.all(ids.map(id=>id===undefined?null:query('datarefs/'+id+'/value')))
   if(!acf)throw Error('No aircraft loaded')
   const name=Buffer.from(acf,'base64').toString().split('\\0')[0].replaceAll('\\','/').split('/').pop()!
   const cell=placed&&visible?{lat:cellLat,lon:cellLon}:null
@@ -56,7 +56,7 @@ export async function status(){
   }
   const sky=visible && field?.enabled?await readSky().catch(()=>null):null
   if(sky?.dynamic)ceiling=sky.base
-  return {sky,name,paused:!!paused,ias:kt*1.852,alt,te:te*.00508,visible,active,mast,dcu,soc,kw,lat,lon,track,cell,cells,version,ceiling,field:field?.enabled??null}
+  return {sky,time,bank,mass,name,paused:!!paused,ias:kt*1.852,alt,te:te*.00508,visible,active,mast,dcu,soc,kw,lat,lon,track,cell,cells,version,ceiling,field:field?.enabled??null}
 }
 async function trainingField(){
   const [item]=await query('datarefs?filter%5Bname%5D=soaringlab/lift/field')
@@ -95,7 +95,7 @@ export async function assist(mode: number){
   await set(5,Number(mode>0))
   if(mode===2)await set(6,1)
 }
-const skyKeys=['dynamic','peak','base','period','gust','seed','wind','from','hints','elapsed','updraft','roll_nm','wave','heat','lee_ms']
+const skyKeys=['dynamic','peak','base','period','gust','seed','wind','from','hints','elapsed','updraft','roll_nm','wave','heat','lee_ms','rotor_ms','front_ms','terrain','front','cover','surface']
 async function paths(prefix:string,keys:string[]){
   const found:{id:number;name:string}[]=await query('datarefs?'+new URLSearchParams(keys.map(k=>['filter[name]',prefix+k])))
   return Object.fromEntries(keys.map(k=>{
@@ -132,10 +132,10 @@ export async function setDay(d:Day|null){
     const rollback=Object.fromEntries(Object.keys(values).map((k,i)=>[k,old[i]]))
     try{
       for(const [k,v] of Object.entries(values))await query(wx[k],'PATCH',v)
-      for(const k of fields)if(k!=='cover')await query(keys[k],'PATCH',d[k])
+      for(const k of fields)await query(keys[k],'PATCH',d[k])
       await query(keys.dynamic,'PATCH',1)
       const check=await readSky()
-      if(check.dynamic!==1||fields.some(k=>k!=='cover'&&check[k]!==d[k]))throw Error('Plugin did not accept the weather settings.')
+      if(check.dynamic!==1||fields.some(k=>check[k]!==d[k]))throw Error('Plugin did not accept the weather settings.')
       await placeField()
       await query(wx.update_immediately,'PATCH',rollback.update_immediately)
     }catch(error){
@@ -168,7 +168,7 @@ export async function launch(s: Setup){
   const path='Aircraft/Soaring Lab/JS3/'+s.acf+'.acf'
   await query('flight','POST',{...start,aircraft:{path},
     time_enum:'day',engine_status:{all_engines:{running:s.acf==='JS3_RES'}},
-    weight:{payload_weight_in_kilograms:[80,water,0,0,0,0,0,0,0],fueltank_weight_in_kilograms:Array(9).fill(0),jettisonable_weight_in_kilograms:0},
+    weight:{payload_weight_in_kilograms:[80,water/2,water/2,0,0,0,0,0,0],fueltank_weight_in_kilograms:Array(9).fill(0),jettisonable_weight_in_kilograms:0},
     weather:{definition:s.weather,vertical_speed_in_thermal_in_feet_per_minute:s.thermal,wave_height_in_meters:0,
       wave_direction_in_degrees:0,terrain_state:'dry',variation_across_region_percentage:0,evolution_over_time_enum:'static'}})
   if(s.start==='air')await prepareGlide(path)
@@ -176,7 +176,7 @@ export async function launch(s: Setup){
     const ids=await paths('sim/',['flightmodel/weight/m_stations','flightmodel2/misc/cg_offset_z'])
     const weights=await query(ids['flightmodel/weight/m_stations'])
     const cg=await query(ids['flightmodel2/misc/cg_offset_z'])
-    if(!Number.isFinite(weights?.[1])||Math.abs(weights[1]-water)>.05||!Number.isFinite(cg)||Math.abs(cg)>.005)
+    if([1,2].some(i=>!Number.isFinite(weights?.[i])||Math.abs(weights[i]-water/2)>.05)||!Number.isFinite(cg)||Math.abs(cg)>.005)
       throw Error('Ballast or balance mismatch. Update the aircraft in Hangar before flying.')
   }
 }

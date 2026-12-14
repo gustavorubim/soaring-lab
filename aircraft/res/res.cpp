@@ -1,5 +1,6 @@
 #define NOMINMAX
 #include "mast.h"
+#include "airframe.h"
 #include <cstring>
 #include <XPLMPlugin.h>
 #include <XPLMPlanes.h>
@@ -9,6 +10,10 @@
 #include "audio.h"
 namespace {
 Mast mast;
+Airframe air;
+XPLMDataRef flexRef,waterRef,dumpRef,tempRef,limitRef,stations,gLoad,alpha,oat,ground,trim,agl;
+XPLMCommandRef dumpCmd,glideCmd;
+bool prepare=false;
 cockpit::Sound sound;
 XPLMDataRef flap,brake,wheel,tas,masterRef;
 float masterOn=0;
@@ -52,6 +57,13 @@ float first(XPLMDataRef ref) {
     return value;
 }
 int operate(XPLMCommandRef command,XPLMCommandPhase event,void*) {
+    if(event==xplm_CommandBegin && !XPLMGetDatai(replay)){
+        if(command==dumpCmd && air.water>.001f)air.draining=air.draining?0.f:1.f;
+        if(command==glideCmd && !XPLMGetDatai(ground) && XPLMGetDataf(agl)>75 && !mast.extend){
+            XPLMSetDataf(flap,.4f);XPLMSetDataf(brake,0);XPLMSetDataf(trim,0);
+            prepare=true;
+        }
+    }
     if(active && owner && event==xplm_CommandBegin && !XPLMGetDatai(replay)) {
         if(command==masterCmd) mast.toggleMaster();
         if(command==mastCmd) mast.toggleMast(first(handle));
@@ -73,7 +85,7 @@ void identify() {
     XPLMGetNthAircraftModel(0,name,path);
     active = _stricmp(name,"JS3_RES.acf")==0;
     if (!active) release();
-    mast = {};
+    mast = {};air={};prepare=false;
     sound.reset();
     masterOn=charge=rpm=kw=0;
     lastTime = -1;
@@ -85,10 +97,23 @@ float tick(float,float,int,void*) {
     lastTime = now;
     updateLCD();
     if (XPLMGetDatai(replay)) { sound.reset();release();return -1.f; }
-    if (XPLMGetDatai(paused))sound.reset();
+    const bool frozen=XPLMGetDatai(paused)!=0;
+    if(dt<0){air={};prepare=false;}
+    if(!frozen&&dt>0){
+        if(prepare){
+            prepare=false;
+            if(!XPLMGetDatai(ground)&&XPLMGetDataf(agl)>75)XPLMSetDataf(brake,0);
+        }
+        air.update(dt,XPLMGetDataf(gLoad),XPLMGetDataf(tas),XPLMGetDataf(alpha),kw,
+            XPLMGetDataf(oat),XPLMGetDatai(ground)!=0);
+    }
+    float tanks[2]{};
+    if(XPLMGetDatavf(stations,tanks,1,2)==2 && air.discharge(tanks,frozen?0:dt))
+        XPLMSetDatavf(stations,tanks,1,2);
+    if (frozen)sound.reset();
     else if(dt>0 && flap && brake && wheel && tas)
         sound.update(int(mast.status),rpm,XPLMGetDataf(tas),XPLMGetDataf(flap),
-            XPLMGetDataf(brake),XPLMGetDatai(wheel),dt);
+            XPLMGetDataf(brake),XPLMGetDatai(wheel),dt,air.buffet);
     if (!active) return -1.f;
     if (!owner) {
         if (XPLMGetDatai(control)) return -1.f;
@@ -106,6 +131,7 @@ float tick(float,float,int,void*) {
     rpm=mast.deployment==1 && mast.demand>.025f ? std::abs(first(speed))*9.549297f : 0.f;
     kw=std::max(0.f,first(power)*.001f);
     if (charge<=0) lever=0;
+    lever=std::min(lever,air.limit);
     if (!XPLMGetDatai(paused)) mast.step(dt, lever, angle);
     masterOn=mast.master?1.f:0.f;
     XPLMSetDatavf(motor,&mast.demand,0,1);
@@ -142,6 +168,21 @@ PLUGIN_API int XPluginStart(char* name,char* id,char* desc) {
     brake=XPLMFindDataRef("sim/cockpit2/controls/speedbrake_ratio");
     wheel=XPLMFindDataRef("sim/cockpit2/controls/gear_handle_down");
     tas=XPLMFindDataRef("sim/flightmodel/position/true_airspeed");
+    stations=XPLMFindDataRef("sim/flightmodel/weight/m_stations");
+    gLoad=XPLMFindDataRef("sim/flightmodel/forces/g_nrml");
+    alpha=XPLMFindDataRef("sim/flightmodel/position/alpha");
+    oat=XPLMFindDataRef("sim/weather/aircraft/temperature_ambient_deg_c");
+    ground=XPLMFindDataRef("sim/flightmodel/failures/onground_any");
+    agl=XPLMFindDataRef("sim/flightmodel/position/y_agl");
+    trim=XPLMFindDataRef("sim/cockpit2/controls/elevator_trim");
+    if(!stations||!gLoad||!alpha||!oat||!ground||!trim||!agl||!tas||!brake||!flap)return 0;
+    flexRef=expose("soaringlab/wing/flex",&air.flex);
+    dumpRef=expose("soaringlab/water/draining",&air.draining);
+    waterRef=expose("soaringlab/water/kg",&air.water);
+    tempRef=expose("soaringlab/res/temperature_c",&air.temperature);
+    limitRef=expose("soaringlab/res/power_limit",&air.limit);
+    dumpCmd=XPLMCreateCommand("soaringlab/water/toggle","JS3 open or close both water valves");
+    glideCmd=XPLMCreateCommand("soaringlab/glide/prepare","JS3 neutral flaps, trim and closed airbrakes");
     masterRef=expose("soaringlab/res/master_on",&masterOn);
     deploy=expose("soaringlab/res/deployment",&mast.deployment);
     phase=expose("soaringlab/res/angle",&mast.angle);
@@ -155,6 +196,7 @@ PLUGIN_API int XPluginStart(char* name,char* id,char* desc) {
 }
 PLUGIN_API int XPluginEnable() {
     lastTime=-1;
+    for(auto c:{dumpCmd,glideCmd})XPLMRegisterCommandHandler(c,operate,1,nullptr);
     XPLMRegisterCommandHandler(masterCmd,operate,1,nullptr);
     XPLMRegisterCommandHandler(mastCmd,operate,1,nullptr);
     XPLMRegisterFlightLoopCallback(tick,-1,nullptr);
@@ -165,6 +207,7 @@ PLUGIN_API void XPluginReceiveMessage(XPLMPluginID sender,int msg,void* param) {
 }
 PLUGIN_API void XPluginDisable() {
     sound.reset();
+    for(auto c:{dumpCmd,glideCmd})XPLMUnregisterCommandHandler(c,operate,1,nullptr);
     XPLMUnregisterCommandHandler(masterCmd,operate,1,nullptr);
     XPLMUnregisterCommandHandler(mastCmd,operate,1,nullptr);
     XPLMUnregisterFlightLoopCallback(tick,nullptr);
@@ -174,7 +217,7 @@ PLUGIN_API void XPluginStop() {
     sound.reset();
     XPLMUnregisterDataAccessor(masterRef);
     XPLMUnregisterDataAccessor(lcdRef);
-    for(auto d:{stateRef,socRef,rpmRef,kwRef}) XPLMUnregisterDataAccessor(d);
+    for(auto d:{stateRef,socRef,rpmRef,kwRef,flexRef,dumpRef,waterRef,tempRef,limitRef}) XPLMUnregisterDataAccessor(d);
     XPLMUnregisterDataAccessor(deploy);
     XPLMUnregisterDataAccessor(phase);
 }

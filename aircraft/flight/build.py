@@ -385,10 +385,12 @@ def properties(reference=False):
         # In 12.4.4 a 50 kg jettisonable load shifted CG by -0.27 m
         # despite _jett_xyz being at CG. Use a balanced payload station.
         p["acf/_jett_is_water"] = p["acf/_m_jett"] = 0
-        p["acf/_fixed_name/1"] = "Wing water ballast"
-        p["acf/_fixed_max/1"] = 158*LB
-        p["acf/_fixed_ref/1,1"] = .175*FT
-        p["acf/_fixed_ref/1,2"] = CG*FT
+        for i,side in enumerate(("Left","Right"),1):
+            p[f"acf/_fixed_name/{i}"] = side + " wing water"
+            p[f"acf/_fixed_max/{i}"] = 79*LB
+            p[f"acf/_fixed_ref/{i},0"] = (-2.4 if i==1 else 2.4)*FT
+            p[f"acf/_fixed_ref/{i},1"] = .408*FT
+            p[f"acf/_fixed_ref/{i},2"] = CG*FT
         p["acf/_get_tow/1"] = -.320*FT
     return p
 
@@ -404,7 +406,7 @@ def add_res(p):
     rpm = 4350
     # The two packs are represented as one equal-energy bank. 400 kg is
     # a provisional equipment-inclusive mass before the pilot station.
-    p["acf/_fixed_max/1"] = 55*LB
+    p["acf/_fixed_max/1"] = p["acf/_fixed_max/2"] = 27.5*LB
     p.group("acf", name="Jonker JS3 RES 18 m", ICAO="GLID",
             descrip="JS3 RES self-launching electric glider, two-pack configuration.",
             m_empty=400 * LB, m_max=575 * LB,

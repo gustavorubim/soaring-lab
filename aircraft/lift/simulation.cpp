@@ -73,7 +73,7 @@ Ref XPLMRegisterDataAccessor(const char* name,XPLMDataTypeID type,int writable,
     } else {
         assert(!setInt && !setDbl && !writer);
         if (type==xplmType_Int) assert(getInt==readSwitch && flag==&placed);
-        else assert(type==xplmType_Double && getDbl==readDegrees);
+        else assert((type==xplmType_Double && getDbl==readDegrees)||(type==xplmType_FloatArray && flag==surface.data()));
     }
     return flag;
 }
@@ -89,7 +89,14 @@ int main(){
     auto step=[] {tick(0,0,0,nullptr);};
     char a[256],b[256],c[256];
     assert(XPluginStart(a,b,c) && XPluginEnable() && installed && objects==4);
-    assert(registered.size()==35);
+    assert(registered.size()==41);
+    assert(sky::exposure(.6,.8,0,false,90,35,false)>sky::exposure(-.6,.8,0,false,90,35,false));
+    assert(sky::exposure(0,1,0,true,0,50,false)<.05);
+    assert(sky::exposure(0,1,0,false,0,25,true)<.3);
+    auto coastal=day;coastal.front=85;
+    assert(sky::convergence(coastal,0,0,0,1500)>1);
+    assert(sky::convergence(coastal,12000,0,0,1500)<.01);
+    assert(!sky::rotor(1,1800,2,15)&&sky::rotor(1,300,1,18)!=0);
     set(sun,55);
     assert(sky::heating(-2)==0 && sky::heating(25)<1);
     auto ridge=[](double d){return 2000.-std::min(1400.,std::abs(4000-d)*.65);};
@@ -200,6 +207,8 @@ int main(){
     set(data.px,float(center.x-100));step();
     assert(torque<0 && updraft>0);
     set(data.px,float(center.x-255));step();assert(updraft<0);
+    float packet[300]{};
+    assert(readSurface(nullptr,nullptr,0,0)>=21 && readSurface(nullptr,packet,0,300)<=264 && packet[2]==1);
     const auto sink=updraft;
     writeSetting(&settings[8],0);step();
     assert(instances && updraft==sink);

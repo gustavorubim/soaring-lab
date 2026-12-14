@@ -20,7 +20,7 @@
 
 ## Fly a changing sky
 
-[**Configure a soaring day**](docs/soaring-weather.md) in Flight lab. Follow a moving core in Planner, feel the sink at its edge, then switch to **Blind** and try to centre using the variometer. The four presets change X-Plane weather. Simulated lift and roll require **Practice lift**.
+[**Configure a soaring day**](docs/soaring-weather.md) in Flight lab. Follow a moving core in Planner, feel the sink at its edge, then switch to **Blind** and try to centre using the variometer. The five presets change X-Plane weather. Simulated lift and roll require **Practice lift**.
 
 [![Wind, clouds, thermal cycle and training hints in Flight lab](docs/soaring-weather.png)](docs/soaring-weather.png)
 
@@ -64,14 +64,18 @@ Select **Preview** to vary wind direction, speed and stability on the map withou
 
 ## Start here
 
-1. Download the `desktop-windows-2022` artifact from a successful [desktop workflow](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml) while signed in to GitHub, or [build locally](docs/packaging.md). Extract and run `Soaring-Lab-0.2.0-x64-Setup.exe`. This unsigned build includes Electron, Python, XCSoar, both aircraft and the Windows aircraft plugins.
+1. Download the `desktop-windows-2022` artifact from a successful [desktop workflow](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml) while signed in to GitHub, or [build locally](docs/packaging.md). Extract and run `Soaring-Lab-0.3.0-x64-Setup.exe`. This unsigned build includes Electron, Python, XCSoar, both aircraft and the Windows aircraft plugins.
 2. Close X-Plane. In **Hangar → Install & manage**, choose the X-Plane 12 root folder and confirm **Install**. Both aircraft go in `Aircraft/Soaring Lab/JS3`. Opening the same menu again verifies the files.
 3. Start X-Plane and open **Flight lab**. Choose Adelaide, few clouds, thermals off and a runway for the RES or an airborne start for the pure glider. Confirm the flight replacement. Aosta requires local scenery. The connection uses X-Plane's local Web API v3 on port 8086.
 4. Choose **Panel view** for a closer look at the instruments. **Forward view** restores the normal view. The [flight guide](aircraft/flight/README.md) lists the available flap, wheel, trim, speedbrake and release controls. Hardware assignments remain yours.
 
 ### Keep your paint and preferences
 
-For a Windows aircraft-only installation, extract `SoaringLab-JS3-0.2.0.zip` into an empty `Aircraft/Soaring Lab` folder. The aircraft can fly without the desktop app. Launch the app when you want to manage XCSoar or the training cell.
+For a Windows aircraft-only installation, extract `SoaringLab-JS3-0.3.0.zip` into an empty `Aircraft/Soaring Lab` folder. The aircraft can fly without the desktop app. The centre display has live flight and systems pages. Use **Plugins → JS3 flight computer** to open the bundled XCSoar or record a flight. [Standalone instructions](docs/COOKBOOK.md#fly-without-the-desktop).
+
+[**Review your own flight**](docs/COOKBOOK.md#record-and-compare-flights) in Training. Import a cockpit CSV, replay your circles, compare two tracks and explore how the MacCready setting changes cruise speed.
+
+[![Training in Soaring Lab with a coastal convergence exercise](docs/training.png)](docs/training.png)
 
 After updating the desktop app, use **Install & manage → Repair / update** to apply aircraft changes. The app verifies the staged files before switching folders. It carries over additional files such as liveries and preferences. Edits to bundled files, including repainted default textures, stay in the previous folder under `Output/Soaring Lab/backups`.
 

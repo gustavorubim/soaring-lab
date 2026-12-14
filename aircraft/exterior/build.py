@@ -1,6 +1,6 @@
 """Parametric JS3 18 m exterior. Run with Python, Pillow and NumPy from any cwd."""
 from pathlib import Path
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 import numpy as np
 from paint import paint, FINISHES, tile
 
@@ -278,6 +278,21 @@ def foilstrip(table,s,u,front,rear,tex,cap0=False,cap1=False):
             pts = foil(table,s,u[j],np.maximum(t,.0000001),np.array([[-1],[1]]))
             shell.grid(pts,(-1 if j==0 else 1)*out,tex)
 
+def bent_wing(s,k,hinge,spans):
+    # Nested elastic sections preserve each outboard hinge in the parent frame.
+    with ExitStack() as stack:
+        for i,(lo,hi,idx,name) in enumerate(spans):
+            pivot=foil(WING,s,np.array([lo]),.35,0)[0]
+            slope=(.24,.50,.45,.27)[i]*s
+            stack.enter_context(shell.rotate(pivot,Z,(-2*slope,4*slope),(-2,4),"soaringlab/wing/flex"))
+            foilstrip(WING,s,span(lo,hi,24),0,hinge-.001,"gel",False,False)
+            p=foil(WING,s,np.array([lo,hi]),hinge,0)
+            ref=f"sim/flightmodel2/wing/{name}_deg[{idx+k}]"
+            with shell.rotate(p[0],(p[1]-p[0])*s,(-70,70),(-70,70),ref):
+                foilstrip(WING,s,span(lo+.0005,hi-.0005,19),hinge+.001,1,"gel",True,True)
+            if i==0:brakes(s)
+        foilstrip(WING,s,span(8.8,9,34),0,1,"navy",False,True)
+
 def surfaces():
     for s,k in [(-1,0),(1,1)]:
         for table,hinge,spans in [
@@ -289,7 +304,12 @@ def surfaces():
                 continue
             # Fillet through the body and a single smooth fixed section per wing.
             start = {id(WING):.051,id(STAB):0,id(FIN):.189}[id(table)]
-            u = span(start,spans[-1][1],71 if table is WING else 34)
+            if table is WING:
+                foilstrip(table,s,span(start,spans[0][0],5),0,hinge-.001,"gel",False,False)
+                foilstrip(table,s,span(start,spans[0][0],4),hinge,1,"gel",False,True)
+                bent_wing(s,k,hinge,spans)
+                continue
+            u = span(start,spans[-1][1],34)
             foilstrip(table,s,u,0,hinge-.001,"gel",False,table is not WING)
             foilstrip(table,s,span(start,spans[0][0],4),hinge,1,"gel",False,True)
             for lo,hi,idx,name in spans:
@@ -300,9 +320,7 @@ def surfaces():
                 ref = f"sim/flightmodel2/wing/{name}_deg[{slot}]"
                 with shell.rotate(p[0],axis,(-70,70),(-70,70),ref):
                     foilstrip(table,s,span(lo+.0005,hi-.0005,19),hinge+.001,1,"gel",True,True)
-            if table is WING:
-                foilstrip(table,s,span(8.8,9,34),0,1,"navy",False,True)
-        brakes(s)
+
 
 def slab(c,a,b,d,tex):
     axes = np.array([a,b,d])

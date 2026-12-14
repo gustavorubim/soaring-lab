@@ -75,6 +75,19 @@ for x,y,w,h,name,tip in [
     quad(x,y,.026,w,h,(0,0,1,1))
 commands.extend(['ATTR_manip_none','ATTR_draw_enable'])
 def export(name):
+    commands.append('ATTR_draw_disable')
+    for x,y,w,h,name_,tip in [
+        (-.030,-.084,.058,.014,'soaringlab/panel/page','Flight or systems page'),
+        (.030,-.084,.058,.014,'soaringlab/panel/xcsoar','Open XCSoar'),
+        (0,-.055,.108,.025,'soaringlab/panel/drain','Systems page only: toggle wing water'),
+        (-.107,.068,.017,.019,'sim/electrical/battery_1_toggle','Instrument battery'),
+        (-.153,.010,.016,.012,'sim/systems/avionics_toggle','Avionics'),
+        (0,.100,.058,.014,'soaringlab/glide/prepare','Prepare neutral glide'),
+        (.104,.067,.018,.016,'sim/flight_controls/canopy_toggle','Canopy'),
+        (.124,.067,.016,.016,'sim/flight_controls/glider_all_release','Release launch cable')]:
+        commands.append('ATTR_manip_command hand '+name_+' '+tip)
+        quad(x,y,.026,w,h,(0,0,1,1))
+    commands.extend(['ATTR_manip_none','ATTR_draw_enable'])
     obj=base.replace('POINT_COUNTS 4 0 0 6',f'POINT_COUNTS {len(verts)+4} 0 0 {len(indices)+6}')
     obj=obj.replace('IDX 0','\n'.join(verts)+'\nIDX 0',1)
     obj=obj.replace('ANIM_begin','\n'.join('IDX '+str(i) for i in indices)+'\n\nANIM_begin',1)

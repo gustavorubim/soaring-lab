@@ -14,7 +14,7 @@ if "%~1"=="mirror" (
 ) else if "%~1"=="probe" (
   %CXX% aircraft\panel\probe.cpp /Fe.sandbox\panel\probe.exe /link %LIBS%
 ) else (
-  %CXX% /LD /DIBM=1 /DXPLM200 /DXPLM210 /DXPLM300 /DXPLM301 /DXPLM303 /DXPLM400 /I"%XPSDK%\CHeaders\XPLM" aircraft\panel\plugin.cpp /link /OUT:aircraft\JS3\plugins\SoaringPanel\win_x64\SoaringPanel.xpl /IMPLIB:.sandbox\panel\plugin.lib "%XPSDK%\Libraries\Win\XPLM_64.lib" %LIBS% opengl32.lib
+  %CXX% /LD /DIBM=1 /DXPLM200 /DXPLM210 /DXPLM300 /DXPLM301 /DXPLM303 /DXPLM400 /I"%XPSDK%\CHeaders\XPLM" aircraft\panel\plugin.cpp /link /OUT:aircraft\JS3\plugins\SoaringPanel\win_x64\SoaringPanel.xpl /IMPLIB:.sandbox\panel\plugin.lib "%XPSDK%\Libraries\Win\XPLM_64.lib" %LIBS% opengl32.lib gdi32.lib ws2_32.lib
 )
 set "STATUS=%ERRORLEVEL%"
 popd

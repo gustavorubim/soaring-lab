@@ -46,6 +46,11 @@ class DisplayTest(unittest.TestCase):
 
     def test_targets(self):
         commands=[s.split()[2] for s in self.obj if s.startswith('ATTR_manip_command ')]
+        shared=['soaringlab/panel/page','soaringlab/panel/xcsoar','soaringlab/panel/drain',
+                'sim/electrical/battery_1_toggle','sim/systems/avionics_toggle','soaringlab/glide/prepare',
+                'sim/flight_controls/canopy_toggle','sim/flight_controls/glider_all_release']
         self.assertEqual(commands,['soaringlab/res/master','soaringlab/res/pylon',
-                                   'sim/engines/throttle_down','sim/engines/throttle_up'])
+                                   'sim/engines/throttle_down','sim/engines/throttle_up']+shared)
+        self.assertEqual([s.split()[2] for s in (ROOT/'JS3_cockpit.obj').read_text().splitlines()
+                          if s.startswith('ATTR_manip_command ')],shared)
         self.assertFalse(any('soaringlab/res/' in s for s in (ROOT/'JS3_cockpit.obj').read_text().splitlines()))

@@ -99,7 +99,24 @@ for (const entry of (await readdir(base, { recursive: true })).sort()) {
   }
   manifest.files.push({ path, bytes: bytes.length, sha256: digest(bytes) })
 }
-if (windows) await windowsResources()
+if (windows) {
+  await windowsResources()
+  // Same verified XCSoar distribution and corresponding source in the standalone aircraft.
+  const payload = [
+    ...['XCSoar.exe','libEGL.dll','libGLESv2.dll','fonts/DejaVuSansCondensed-Bold.ttf',
+       'fonts/DejaVuSansCondensed-BoldOblique.ttf','fonts/DejaVuSansCondensed-Oblique.ttf',
+       'fonts/DejaVuSansCondensed.ttf','fonts/DejaVuSansMono.ttf'].map(f=>['build/xcsoar-pack/'+f,f]),
+    ...['COPYING','AUTHORS','README.txt'].map(f=>['vendor/xcsoar/'+f,f]),
+    ['build/xcsoar-source.zip','source-7.46.1.zip']
+  ]
+  await mkdir(join(base,'Avionics','fonts'),{recursive:true})
+  for(const [source,name] of payload){
+    const path='Avionics/'+name
+    await copyFile(source,join(base,path))
+    const bytes=await readFile(source)
+    manifest.files.push({path,bytes:bytes.length,sha256:digest(bytes)})
+  }
+}
 console.log('Validated', manifest.files.length, 'aircraft files for', platform)
 await writeFile('build/aircraft.json', JSON.stringify(manifest, null, 2) + '\n')
 const notices = []

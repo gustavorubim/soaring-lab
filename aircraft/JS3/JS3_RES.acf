@@ -22757,8 +22757,8 @@ P acf/_engine_rev_time_sec 0.320000000
 P acf/_fadec_EQ_rpm_limit 1
 P acf/_file_writer_version 124400
 P acf/_fixed_max/0 264.554714622
-P acf/_fixed_max/1 121.254244202
-P acf/_fixed_max/2 0
+P acf/_fixed_max/1 60.627122101
+P acf/_fixed_max/2 60.627122101
 P acf/_fixed_max/3 0
 P acf/_fixed_max/4 0
 P acf/_fixed_max/5 0
@@ -22767,17 +22767,18 @@ P acf/_fixed_max/7 0
 P acf/_fixed_max/8 0
 P acf/_fixed_max/count 9
 P acf/_fixed_name/0 Pilot and trim weights
-P acf/_fixed_name/1 Wing water ballast
+P acf/_fixed_name/1 Left wing water
+P acf/_fixed_name/2 Right wing water
 P acf/_fixed_name/count 9
 P acf/_fixed_ref/0,0 0.000000000
 P acf/_fixed_ref/0,1 0.574146982
 P acf/_fixed_ref/0,2 7.808398950
-P acf/_fixed_ref/1,0 0
-P acf/_fixed_ref/1,1 0.574146982
+P acf/_fixed_ref/1,0 -7.874015748
+P acf/_fixed_ref/1,1 1.338582677
 P acf/_fixed_ref/1,2 7.808398950
-P acf/_fixed_ref/2,0 0
-P acf/_fixed_ref/2,1 0
-P acf/_fixed_ref/2,2 0
+P acf/_fixed_ref/2,0 7.874015748
+P acf/_fixed_ref/2,1 1.338582677
+P acf/_fixed_ref/2,2 7.808398950
 P acf/_fixed_ref/3,0 0
 P acf/_fixed_ref/3,1 0
 P acf/_fixed_ref/3,2 0

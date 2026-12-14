@@ -1,6 +1,20 @@
 #include "mast.h"
+#include "airframe.h"
 #include <cassert>
 int main() {
+    Airframe air;
+    float water[2]={79,79};
+    air.draining=1;
+    for(int i=0;i<100;i++)air.discharge(water,.1f);
+    assert(std::abs(air.water-148)<.01f && water[0]==water[1]);
+    for(int i=0;i<2100;i++)air.discharge(water,.1f);
+    assert(air.water==0 && !air.draining);
+    air.draining=1;water[1]=5;
+    assert(!air.discharge(water,.1f) && !air.draining);
+    for(int i=0;i<4200;i++)air.update(.1f,2,28,11,40,30,false);
+    assert(air.limit<1 && air.buffet>.6f && std::abs(air.flex-1)<.01f);
+    for(int i=0;i<5000;i++)air.update(.1f,1,35,1,0,15,false);
+    assert(air.limit==1 && !air.buffet && std::abs(air.flex)<.01f);
     Mast m;
     m.step(.02f,1,0);
     assert(!m.master && !m.demand && !m.deployment);

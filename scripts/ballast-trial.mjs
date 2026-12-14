@@ -30,7 +30,7 @@ for(const water of cases){
   const read=await reader()
   const before=await read()
   assert.ok(before.paused && Math.abs(before.flaps-.4)<.01 && before.brakes<.01)
-  assert.ok(Math.abs(before.stations[1]-water)<.05 && Math.abs(before.z)<.005,JSON.stringify(before))
+  assert.ok([1,2].every(i=>Math.abs(before.stations[i]-water/2)<.05) && Math.abs(before.z)<.005,JSON.stringify(before))
   try{
     await pause(false)
     for(let i=0;i<12;i++){

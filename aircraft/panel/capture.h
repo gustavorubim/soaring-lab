@@ -14,6 +14,7 @@
 #include <winrt/Windows.Graphics.Capture.h>
 #include <winrt/Windows.Graphics.DirectX.Direct3D11.h>
 #include <chrono>
+#include <atomic>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -47,6 +48,7 @@ struct Feed {
     }
 };
 
+inline std::atomic<DWORD> localPid{};
 struct Target {
     DWORD pid{};
     HWND hwnd{};
@@ -78,6 +80,7 @@ struct Target {
     }
 
     static DWORD readPid() {
+        if(auto own=localPid.load())return own;
         wchar_t root[32768];
         auto n = GetEnvironmentVariableW(L"LOCALAPPDATA",root,32768);
         if (!n || n >= 32768) return 0;

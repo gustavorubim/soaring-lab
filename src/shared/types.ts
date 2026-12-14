@@ -37,7 +37,7 @@ export interface API {
   task(points:import('./task').Turn[]):Promise<string>
   versions(action:string,source?:string):Promise<{app:string;repo:string;xc:string;windows:boolean;custom:boolean;latest?:string;newer?:boolean}>
   controls(action:string):Promise<void>
-  status():Promise<{sky?:import('./sky').Sky|null;name:string;paused:boolean;ias:number;alt:number;te:number;visible:number|null;active:number|null;mast:number|null;dcu:number;soc:number;kw:number;lat:number;lon:number;track:number;cell:{lat:number;lon:number}|null;cells:import('./task').Geo[];version:number;ceiling:number|null;field:boolean|null}>
+  status():Promise<{time:number;bank:number;mass:number;sky?:import('./sky').Sky|null;name:string;paused:boolean;ias:number;alt:number;te:number;visible:number|null;active:number|null;mast:number|null;dcu:number;soc:number;kw:number;lat:number;lon:number;track:number;cell:{lat:number;lon:number}|null;cells:import('./task').Geo[];version:number;ceiling:number|null;field:boolean|null}>
   launch(settings:Setup):Promise<boolean>
   assist(mode:number):Promise<void>
   custom():Promise<string>

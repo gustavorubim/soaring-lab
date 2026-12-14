@@ -1,6 +1,6 @@
 # Flying a changing sky
 
-**Soaring Lab 0.2.0 · Windows x64 · X-Plane 12.4.4**
+**Soaring Lab 0.3.0 · Windows x64 · X-Plane 12.4.4**
 [Illustrated exercise](COOKBOOK.md#fly-a-changing-sky) · [Flight tests](../aircraft/flight/benchmark/report.md) · [Open issues](../STATUS.md)
 
 ![Flight lab weather settings](soaring-weather.png)
@@ -18,6 +18,7 @@ Choose **Assist** in Planner or **Practice lift** in Flight lab to add the gener
 | Club day | 8 kt from 270° | 2,700 m | Find the surrounding sink, then the strongest part of the climb. |
 | Blue thermals | 5 kt from 155° | 2,550 m | Practise without cumulus cues. Coach hides the cores after 90 seconds. |
 | Cloud streets | 17 kt from 315° | 3,200 m | Compare stronger and weaker bands along the wind. Native clouds can be offset. |
+| Coastal front | 12 kt from 245° | 2,800 m | Track the dashed teal band in Planner and try flying along it. |
 | Alpine wind | 24 kt from 285° | 3,900 m | Try Aosta with terrain layers on. Change wind direction across a ridge. Watch the wave reading. |
 
 The base uses metres **above sea level**. At or above that altitude thermal lift disappears. Set the base above the aircraft and terrain for this exercise. To repeat an exercise, start from the same point and heading, time of day, weather settings and seed. The seed controls variation between cores. Wind direction, height, sunshine and time still affect each pass.
@@ -26,6 +27,8 @@ The base uses metres **above sea level**. At or above that altitude thermal lift
 
 ## What the readings mean
 
+- **Slope heating** blends local terrain orientation, shadow samples, water and cloud-base clearance into the strength of nearby cores. Remote sources outside the probe area use the regional model.
+- **Convergence** sets the strength of a moving, wind-normal lift band at the first anchor. The exercise approximates a front. It does not detect coastlines. **Save weather** exports the selected settings and seed. **Load weather** stages a file for review before applying it.
 - **Heating** scales thermal strength with solar elevation. A dark sky can produce an empty thermal map. **Cycle** controls the average lifetime of each pulse. Cores grow, drift, fade and re-form. Strength varies across wind-aligned bands and changes with altitude. The radius on the map changes from one core to the next.
 - **Wave** estimates vertical speed downwind of a crest. The plugin samples a 13 km upwind terrain section at 500 m intervals. It needs a local wind of at least 10 m/s, a temperature decrease under 8 °C/km and an adequately prominent ridge. A zero reading is normal in many valleys. The [ridge and wave map](lift-layers.md) shows potential across terrain. It cannot guarantee a climb.
 - **Applied** measures the energy added or removed by the plugin, converted to m/s. The variometer also responds to the aircraft's own sink, manoeuvres and native weather. A positive contribution can coexist with a descending glider.
@@ -46,4 +49,4 @@ The [XP-Gliding project](https://github.com/jlgabriel/xp-gliding) inspired day s
 - The [glide results](../aircraft/flight/benchmark/report.md) compare six clean intervals at 398 kg against a quadratic fit through XCSoar reference points. The tests cover one mass and a neutral flap setting. They predate the change to the **empty** second payload station. The launcher and [ballast check](../scripts/ballast-trial.mjs) now use a balanced payload station for water. Run `node scripts/ballast-trial.mjs YPAD JS3` to replace the flight and exercise three loadings.
 - In [four Adelaide launches](glides/ballast.ndjson), all 48 samples recorded zero longitudinal CG offset, stowed spoilers and neutral flap. The unpowered JS3 carried 0, 50 and 158 kg of ballast. The RES carried 55 kg. Each run covered only the first seconds of flight.
 - On the [Aosta repeat](glides/aosta.ndjson) at 448 kg, the Alpine preset with wind changed to 32 kt from 012° gave 14.42–14.45 m/s of local wind. The simulated lee contribution ranged from −0.28 to −0.01 m/s. Combined thermal and wave energy reached +0.77 m/s. These readings confirm that the code responded to terrain and weather. They do not establish the accuracy of the predicted wave. X-Plane reported missing custom terrain files in this region.
-- The model uses bounded energy and roll inputs. X-Plane still computes flight dynamics and native terrain flow. Individual cumulus clouds do not track the generated cores. Convergence, slope heating, full three-dimensional convection, rotor dynamics and measured agreement with Condor remain open. This prototype is for simulation only.
+- The model uses bounded energy and roll inputs. X-Plane still computes flight dynamics and native terrain flow. Individual cumulus clouds do not track the generated cores. Convergence, slope heating and rotor are approximations. Full three-dimensional convection and measured agreement with Condor remain open. This prototype is for simulation only.

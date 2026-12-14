@@ -29,6 +29,8 @@ win:
       arch: [x64]
   artifactName: Soaring-Lab-${version}-x64-Setup.${ext}
   extraResources:
+    - from: aircraft/JS3/Avionics
+      to: aircraft/JS3/Avionics
     - from: build/SoaringMirror.exe
       to: SoaringMirror.exe
     - from: build/runtime-pack

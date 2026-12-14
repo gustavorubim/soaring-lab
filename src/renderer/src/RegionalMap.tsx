@@ -1,3 +1,4 @@
+import {frontLine} from '../../shared/sky'
 import {pixels,outerM,gateM,terrainOverlay,type Terrain,type Wind,type Layers} from '../../shared/lift'
 import {useEffect,useRef,useState,useMemo} from 'react'
 import type {Region,Geo,Turn} from '../../shared/task'
@@ -139,6 +140,7 @@ export function RegionalMap({base,home,live,trail,points,editing,add,focus,next,
     }
   },[base,center,scale,w,h,home,raster,terrain,sources,layers.thermals])
 
+  const front=layers.thermals?frontLine(live?.cells[0],live?.sky).map(p=>xy(p).join(',')).join(' '):''
   const cells=layers.thermals?sources:[]
   const chosen=inspect&&cells.includes(inspect)?inspect:null
   const visible=useMemo(()=>{
@@ -195,6 +197,10 @@ export function RegionalMap({base,home,live,trail,points,editing,add,focus,next,
     <svg className="overflight" role="img" aria-label="Regional task map with simulator thermal positions">
       <defs><radialGradient id="bubble"><stop stopColor="#02e5c3" stopOpacity=".55"/><stop offset="1" stopColor="#04ceb4" stopOpacity=".05"/></radialGradient></defs>
       <g transform={'translate('+hx+','+hy+')'}><circle r="9" fill="white" stroke="#4a6482" strokeWidth="2"/><path d="M-4 5L4 -5" stroke="#4a6482" strokeWidth="4"/><text x="15" y="-7">{home.name}</text></g>
+      {front&&<g fill="none" stroke="#087d7b"><title>Moving convergence band</title>
+        <polyline points={front} strokeWidth={pixels(860+840*Math.max(0,Math.min(1,live!.alt/live!.sky!.base)),scale)} opacity=".16"/>
+        <polyline points={front} strokeDasharray="9 5" strokeWidth="2"/>
+      </g>}
       {points.length>1&&<polyline points={points.map(p=>xy(p).join(',')).join(' ')} stroke="#dc552b" strokeDasharray="8 4" strokeWidth="2.5" fill="none"/>}
       {points.map((p,i)=>{
         if(closed&&i===points.length-1)return null

@@ -4,7 +4,7 @@ import {terrainOverlay,windAt,waveEnabled,ridgeEnabled,pixels,coreM,outerM,gateM
 import {readFileSync} from 'node:fs'
 import {launch} from '../src/main/simulator.ts'
 
-test('ballast uses the balanced second station, scales starting speed and hands over paused',async t=>{
+test('ballast uses the balanced wing stations, scales starting speed and hands over paused',async t=>{
   const setup={site:'YPAD',acf:'JS3',start:'air',thermal:0,water:158,weather:'vfr_few_clouds'}
   let flight
   const refs=new Map([['sim/time/paused',0],['sim/flightmodel2/misc/cg_offset_z',0]])
@@ -34,7 +34,7 @@ test('ballast uses the balanced second station, scales starting speed and hands 
   await assert.rejects(launch({...setup,acf:'JS3_RES',water:56}),/ballast/)
   assert.equal(flight,undefined)
   await launch(setup)
-  assert.deepEqual(flight.weight.payload_weight_in_kilograms,[80,158,0,0,0,0,0,0,0])
+  assert.deepEqual(flight.weight.payload_weight_in_kilograms,[80,79,79,0,0,0,0,0,0])
   assert.equal(flight.weight.jettisonable_weight_in_kilograms,0)
   assert.ok(Math.abs(flight.lle_air_start.speed_in_meters_per_second-40.19)<.05)
   assert.equal(refs.get('sim/time/paused'),1)
@@ -44,7 +44,47 @@ test('ballast uses the balanced second station, scales starting speed and hands 
   await assert.rejects(launch({...setup,start:'runway'}),/balance mismatch/)
 })
 
-import {presets,evolve,windProfile,validDay,blind} from '../src/shared/sky.ts'
+import {presets,evolve,windProfile,validDay,blind,loadDay,saveDay,frontLine} from '../src/shared/sky.ts'
+import {analyze,parseFlight,csv,pointAt,speedToFly} from '../src/shared/debrief.ts'
+test('portable day settings only load known controls and reject invalid days',()=>{
+  const day=presets['Coastal front']
+  assert.deepEqual(loadDay(saveDay({...day,extra:1})),day)
+  assert.throws(()=>loadDay(saveDay({...day,front:500})))
+  assert.throws(()=>loadDay('{}'))
+})
+test('surface sample gain, convergence advection and blind mode match the aircraft field',()=>{
+  const s={...presets['Coastal front'],from:270,dynamic:1,elapsed:0}
+  const o={lat:0,lon:0}
+  const first=evolve([o],s,1500)[0]
+  assert.equal(evolve([o],{...s,surface:[0,0,.5]},1500)[0].peak,first.peak/2)
+  assert.deepEqual(evolve([o],{...s,surface:[0,0,0]},1500),[])
+  const dx=frontLine(o,{...s,elapsed:100})[160].lon-frontLine(o,s)[160].lon
+  assert.ok(Math.abs(dx*111195-174)<.001)
+  assert.deepEqual(frontLine(o,{...s,hints:2}),[])
+})
+const orbit=Array.from({length:73},(_,i)=>{
+  const a=i*Math.PI/12
+  return {time:20+i,lat:.001*Math.sin(a),lon:-.001*Math.cos(a),alt:900+i,te:1.2+Math.sin(a),
+    bank:32,mass:398,kw:0,track:i*15%360,ias:105}
+})
+test('aircraft CSV round trips, detects completed climbs and excludes powered circles',()=>{
+  assert.deepEqual(parseFlight(csv(orbit)),orbit)
+  const result=analyze(orbit)
+  assert.equal(result.turns.length,3)
+  assert.ok(result.gain>=69&&result.turns[0].offset>25&&result.mean===1)
+  assert.equal(pointAt(orbit,8.2),8)
+  assert.equal(analyze(orbit.slice(0,20)).best20,null)
+  assert.ok(result.best20>1)
+  assert.equal(analyze(orbit.map(r=>({...r,kw:23}))).turns.length,0)
+  assert.ok(speedToFly(398,1)>speedToFly(398,0))
+  assert.ok(speedToFly(448,0)>speedToFly(398,0))
+})
+test('malformed or reversed logs fail and simulator relocations do not score distance',()=>{
+  assert.throws(()=>parseFlight(csv([...orbit].reverse())))
+  assert.throws(()=>parseFlight(csv([{...orbit[0],lat:91}])))
+  assert.throws(()=>parseFlight(csv([{...orbit[0],ias:NaN}])))
+  assert.equal(analyze([orbit[0],{...orbit[1],lat:2}]).distance,0)
+})
 test('thermal age, advection, altitude and visibility are separate from layout',()=>{
   const points=[{lat:0,lon:0},{lat:.03,lon:-.04}]
   const day={...presets['Club day'],elapsed:50}

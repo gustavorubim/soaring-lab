@@ -1,3 +1,6 @@
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <winsock2.h>
 #include "capture.h"
 #include <GL/gl.h>
 #include <XPLMDataAccess.h>
@@ -5,6 +8,7 @@
 #include <XPLMGraphics.h>
 #include <XPLMPlugin.h>
 #include <XPLMUtilities.h>
+#include "screen.h"
 
 namespace {
 panel::Feed feed;
@@ -15,17 +19,12 @@ bool enabled = false;
 std::shared_ptr<panel::Pixels> uploaded;
 
 int draw(XPLMDrawingPhase, int, void*) {
-    const auto frame = feed.read();
-    if (!frame) {
-        if (uploaded) {
-            uploaded.reset();
-            XPLMDebugString("SoaringPanel: XCSoar unavailable, using offline panel.\n");
-        }
-        return 1;
-    }
+    auto frame = feed.read();
+    if (!frame || nav::nativeOnly || !nav::state.on)frame=nav::display;
+    if (!frame)return 1;
     const int pass = XPLMGetDatai(panelType);
     // Calibrate the independent albedo and emissive passes of GLOBAL_cockpit_lit.
-    const float light = pass == 1 ? 0.30f : pass == 2 ? 0.90f : 1.0f;
+    const float light = pass == 1 ? 0.58f : pass == 2 ? 0.98f : 1.0f;
     XPLMSetGraphicsState(0,1,0,0,0,0,0);
     if (!texture) XPLMGenerateTextureNumbers(&texture,1);
     XPLMBindTexture2d(texture,0);
@@ -38,7 +37,7 @@ int draw(XPLMDrawingPhase, int, void*) {
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,clampToEdge);
             glTexImage2D(GL_TEXTURE_2D,0,GL_RGB8,frame->width,frame->height,0,bgra,
                          GL_UNSIGNED_BYTE,frame->bgra.data());
-            XPLMDebugString("SoaringPanel: displaying the managed XCSoar client.\n");
+            XPLMDebugString(frame==nav::display?"SoaringPanel: native computer.\n":"SoaringPanel: XCSoar mirror.\n");
         } else {
             glTexSubImage2D(GL_TEXTURE_2D,0,0,0,frame->width,frame->height,bgra,
                             GL_UNSIGNED_BYTE,frame->bgra.data());
@@ -61,6 +60,8 @@ int draw(XPLMDrawingPhase, int, void*) {
 void stop() {
     if (!enabled) return;
     XPLMUnregisterDrawCallback(draw,xplm_Phase_Gauges,0,nullptr);
+    XPLMUnregisterFlightLoopCallback(nav::update,nullptr);
+    nav::controls(false);
     worker.request_stop();
     worker.join();
     feed.publish(nullptr);
@@ -86,8 +87,10 @@ PLUGIN_API int XPluginEnable() {
     if (!XPLMRegisterDrawCallback(draw,xplm_Phase_Gauges,0,nullptr)) return 0;
     try {
         worker = std::jthread(panel::capture,&feed);
+        nav::controls(true);
+        XPLMRegisterFlightLoopCallback(nav::update,-1,nullptr);
         enabled = true;
-        XPLMDebugString("SoaringPanel: waiting for Soaring Lab XCSoar.\n");
+        XPLMDebugString("SoaringPanel: flight computer ready.\n");
         return 1;
     } catch (...) {
         XPLMUnregisterDrawCallback(draw,xplm_Phase_Gauges,0,nullptr);

@@ -8,7 +8,7 @@
 // hash and simulator-time phase in src/shared/sky.ts.
 namespace sky {
 struct Day {
-    int peak=26, base=2700, period=900, gust=25, seed=41, wind=8, from=270, wave=0;
+    int peak=26, base=2700, period=900, gust=25, seed=41, wind=8, from=270, wave=0, terrain=100, front=0, cover=35;
 };
 constexpr double rad=.017453292519943295;
 inline double smooth(double x) {
@@ -20,6 +20,30 @@ inline uint32_t hash(int x,int y,int seed) {
     h=(h^(h>>16))*0x7feb352du;
     h=(h^(h>>15))*0x846ca68bu;
     return h^(h>>16);
+}
+// Project the solar ray onto the sampled terrain normal. A ridge that
+// occludes the ray reduces heating, water suppresses local triggering.
+inline double exposure(double nx,double ny,double nz,bool wet,double azimuth,double elevation,bool shadow){
+    if(wet)return .03;
+    const double a=rad*azimuth,h=rad*elevation;
+    const double direct=std::max(0.,(nx*std::sin(a)-nz*std::cos(a))*std::cos(h)+ny*std::sin(h));
+    return (shadow?.25:1.)*std::clamp((.14+direct)/(.14+std::max(0.,std::sin(h))),.18,1.65);
+}
+// Wind-normal convergence zone moving inland from the initial anchor.
+// Units are metres along wind, seconds, and equivalent vertical m/s.
+inline double convergence(const Day& d,double e,double n,double t,double msl){
+    if(!d.front)return 0;
+    const double phase=rad*d.from;
+    const double along=-e*std::sin(phase)-n*std::cos(phase);
+    const double cross=e*std::cos(phase)-n*std::sin(phase);
+    const double distance=along-std::min(4.,.145*d.wind)*t-210.*std::sin(cross/1500.+d.seed);
+    const double width=430.+std::clamp(msl/d.base,0.,1.)*420.;
+    const double r=distance/width;
+    return .018*d.front*std::exp(-r*r)*smooth((d.base-msl)/320.);
+}
+inline double rotor(double wave,double agl,double time,double speed){
+    const double r=smooth((1300-agl)/1000.)*smooth((speed-10)/6.);
+    return r*std::min(1.6,std::abs(wave)*1.25)*(std::sin(1.3*time)+.45*std::sin(3.1*time));
 }
 struct Core {
     double e,n,width,peak,phase;
@@ -35,6 +59,8 @@ inline Core evolve(const Day& d,region::Offset p,double time,double msl) {
     const auto speed=d.wind*.514444;
     const auto shift=std::min(1550.,speed*d.period*.25)*(t-.38)+
         std::min(600.,speed*55)*(level-.72);
+    // Wind stretches thermals into bands. Daily variations of adjacent
+    // cells overlap. Their contributions are summed before force limits.
     // Broad bands of similar yield run along the wind.
     const auto band=.5+.5*std::cos((p.east*b-p.north*a)/1450.+d.seed);
     const auto strength=(.80+.44*(h>>24)/255.)*(1.-std::min(.48,speed*.045)*band);

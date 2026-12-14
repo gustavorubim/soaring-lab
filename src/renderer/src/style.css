@@ -73,12 +73,20 @@ header {
 }
 nav {
   display: flex;
-  gap: 22px;
-  height: 100%;
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  gap: 4px;
   height: 73px;
+}
+header nav button { padding: 10px; font-size: 13px; white-space: nowrap }
+header { flex-shrink: 0 }
+@media (max-width: 1260px) {
+  header { padding: 0 2% }
+  header button { padding: 9px }
+  header .guide span { display: none }
+  header nav { gap: 0 }
+}
+@media (max-width: 1090px) {
+  header nav svg { display: none }
+  header .brand { font-size: 17px }
 }
 header button {
   color: #bbc8d6;

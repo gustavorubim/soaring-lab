@@ -208,6 +208,13 @@ async function review(win: BrowserWindow) {
       await check('.mirrorBox img')
       await shot('mirror')
     }
+    await check('#training', true)
+    await check('#recordFlight')
+    await check('#exampleFlight',true)
+    await check('#playFlight',true)
+    await check('.training[data-advanced="true"]')
+    await check('#playFlight',true)
+    await shot('training')
     await check('#replay', true)
     await check('#play', true)
     await check('[data-running="true"]')

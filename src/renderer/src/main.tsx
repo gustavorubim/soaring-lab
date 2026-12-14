@@ -21,6 +21,8 @@ import {
 } from 'lucide-react'
 import { Updates } from './Updates'
 import { FlightLab } from './FlightLab'
+import { Training } from './Training'
+import { Flag } from 'lucide-react'
 import { Planner } from './Planner'
 import { Map as MapIcon } from 'lucide-react'
 import { Model, type View } from './Model'
@@ -63,6 +65,7 @@ function Header({
         <button id="planner" className={replay==='planner' ? 'active' : ''} onClick={()=>change('planner')}>
           <MapIcon /> Planner
         </button>
+        <button id="training" className={replay==='training'?'active':''} onClick={()=>change('training')}><Flag/>Training</button>
         <button id="replay" className={replay==='replay' ? 'active' : ''} onClick={() => change('replay')}>
           <ChartNoAxesCombined />
           Flight replay
@@ -316,7 +319,8 @@ function App() {
     <>
       <Header replay={replay} change={change} guide={() => show(true)} updates={()=>software(true)} />
       {updates&&<Updates close={()=>software(false)}/>}
-      {replay==='lab' ? <FlightLab /> : replay==='replay' ? <Replay /> : replay==='planner'?null:<Hangar />}
+      {replay==='lab' ? <FlightLab /> : replay==='replay' ? <Replay /> : replay==='planner'||replay==='training'?null:<Hangar />}
+      <Training open={replay==='training'} />
       <Planner open={replay==='planner'} />
       {guide && (
         <div className="shade" onClick={() => show(false)}>
@@ -337,11 +341,11 @@ function App() {
               throttle. At idle click the right switch again to retract. Use the pure JS3 for a tow.
             </p>
             <p>
-              <b>3. Open XCSoar.</b> Review the first-run notice in XCSoar and keep its window open, even
+              <b>3. Choose your instruments.</b> Fly with the desktop closed. The lower left screen button cycles flight and systems pages. The lower right opens XCSoar. Review the first-run notice in XCSoar and keep its window open, even
               behind X-Plane. Use that window to control the cockpit display. Minimized windows cannot be
               displayed. Choose terrain files in XCSoar for your region.
             </p>
-            <p>Flight replay plays a separate, recorded ASK 21 simulation.</p>
+            <p>Choose Training to record or review your JS3 flight. Flight replay contains a separate ASK 21 example.</p>
             <button
               className="primary"
               onClick={() => {

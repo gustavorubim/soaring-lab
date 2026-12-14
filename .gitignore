@@ -5,6 +5,7 @@ build/runtime/
 build/runtime-pack/
 build/xcsoar/
 build/xcsoar-pack/
+aircraft/JS3/Avionics/
 build/*.xcm
 build/*.zip
 build/review/

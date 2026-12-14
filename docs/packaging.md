@@ -18,6 +18,8 @@ The pack command checks TypeScript, Python and Node tests, both JS3 flight model
 
 Both aircraft models ship on all three platforms. The live cockpit XCSoar screen, RES deployment controller and 3D practice lift plugin currently require Windows. Use the unpowered JS3 for flying on macOS and Linux. To run external XCSoar there, install a compatible desktop build at `/Applications/XCSoar.app` or `/usr/bin/xcsoar`, respectively, or select a trusted local executable in Flight lab. The bridge needs support for the XCSoar profile, data path and fly command-line options and an LX TCP device.
 
+Windows packaging also stages XCSoar, matching source, fonts and notices into the ignored `aircraft/JS3/Avionics` folder. Use `python scripts/aircraft-archive.py` after the Windows build to create the self-contained ZIP and checksums. The source checkout alone omits that generated folder.
+
 ## Verification and releases
 
 On headless Linux use `xvfb-run -a node scripts/smoke.mjs --packaged`. Smoke tests inspect the unpacked application, check each aircraft file against its digest, install and restore the aircraft in a disposable simulator folder, open the hangar and cockpit, step through replay, and check that the engine exits. Add `--software-preview` after `--packaged` to exercise the CPU renderer. See `build/review/` for screenshots. On Windows, `python scripts/verify-release.py` also compares the bundled runtime files byte for byte to the pinned archives.

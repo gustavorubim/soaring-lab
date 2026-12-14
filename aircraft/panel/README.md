@@ -1,27 +1,24 @@
 # SoaringPanel
 
-SoaringPanel mirrors the live, app-launched XCSoar window onto the JS3 flight
-computer. Run the Windows app and launch XCSoar from Soaring Lab. Leave
-XCSoar open at its default portrait size. It can be behind X-Plane. Use
-XCSoar's own window to change pages and settings. The cockpit display is
-read-only.
+The Windows aircraft reads X-Plane datarefs directly and renders the Flight and Systems pages on the central display. Use the lower left button or **Plugins → JS3 flight computer → Flight / Systems**. Start and stop a CSV with the recording menu item. Logs go to `%LOCALAPPDATA%\SoaringLab\Flights`. Leave the app closed or use Training to review a log later.
+
+The lower right button opens XCSoar from the aircraft's Avionics folder. The aircraft sends GGA, RMC and LXWP0 over a loopback-only TCP socket to this client. The port and process identity are saved alongside the isolated AircraftData profile. After switching aircraft, choose Open XCSoar again to reattach. Alternatively launch a managed client from the desktop app first. Leave its window open and unminimized. Control the map from XCSoar itself.
 
 The plugin is part of `JS3/plugins/SoaringPanel/win_x64/SoaringPanel.xpl`.
 Keep it inside this aircraft. The aircraft's `JS3_cockpit.obj` maps a
 1024 × 1024 panel texture to 120 × 180 mm glass. The plugin uses the
 [X-Plane gauge drawing phase](https://developer.x-plane.com/article/plugin-guidance-for-opengl-drawing/)
-to supply separate day and emissive passes. The bundled panel art remains
-visible when there is no active feed.
+to supply separate day and emissive passes. When the live mirror is unavailable, the native computer can display telemetry without a desktop process.
 
 ## Data flow
 
-The Python engine writes a decimal PID to
+In desktop mode the Python engine writes a decimal PID to
 `%LOCALAPPDATA%\SoaringLab\xcsoar.pid`. The capture worker checks the process
 name, window owner and lifetime. It uses the Windows
 [window capture API](https://learn.microsoft.com/en-us/windows/win32/api/windows.graphics.capture.interop/nf-windows-graphics-capture-interop-igraphicscaptureiteminterop-createforwindow)
 for the selected XCSoar window alone and crops off the title bar. Windows may
 highlight the shared window. No desktop fallback, keyboard hook, screen
-recording, network transport or remote-control path is provided by this plugin.
+recording, remote video transport or remote-control path is provided by this plugin.
 
 The worker samples at up to ten frames per second. The render callback
 uploads new pixels only and never calls the Windows capture APIs. A missing PID,

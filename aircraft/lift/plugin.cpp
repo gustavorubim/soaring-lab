@@ -125,7 +125,8 @@ struct Setting {
 Setting settings[]={
     {"dynamic",&dynamicSky,0,1},{"peak",&day.peak,5,50},{"base",&day.base,600,5500},
     {"period",&day.period,360,1800},{"gust",&day.gust,0,100},{"seed",&day.seed,1,9999},
-    {"wind",&day.wind,0,40},{"from",&day.from,0,359},{"hints",&hints,0,2},{"wave",&day.wave,0,1}
+    {"wind",&day.wind,0,40},{"from",&day.from,0,359},{"hints",&hints,0,2},{"wave",&day.wave,0,1},
+    {"terrain",&day.terrain,0,100},{"front",&day.front,0,100},{"cover",&day.cover,0,75}
 };
 Ref elapsedRef{},updraftRef{},torqueRef{};
 int readSetting(void* ctx){return *static_cast<Setting*>(ctx)->value;}
@@ -141,7 +142,40 @@ bool showHints(){return hints==0 || (hints==1 && elapsed<90);}
 bool initialized=false;
 XPLMProbeRef probe{};
 Ref zLevels{},temps{},windNow{},windFrom{},sun{},heatRef{},waveRef{};
-double heat=1,wave=0,targetWave=0,nextProbe=0;
+double heat=1,wave=0,targetWave=0,nextProbe=0,rotor=0,front=0;
+Ref sunBearing{},surfaceRef{},rotorRef{},frontRef{};
+// Per-source terrain factors in anchor-relative metres. The planner consumes
+// this compact cache, keeping hover, marker and force strengths consistent.
+std::array<float,88*3> surface{};
+int surfaces=0;
+int readSurface(void*,float* out,int offset,int length){
+    const int n=3*surfaces;
+    if(!out)return n;
+    if(offset<0||offset>=n||length<=0)return 0;
+    const int size=std::min(n-offset,length);
+    std::copy_n(surface.data()+offset,size,out);return size;
+}
+double siteGain(Point p){
+    if(!probe||!day.terrain||!sunBearing||!sun)return 1.;
+    XPLMProbeInfo_t site{};site.structSize=sizeof(site);
+    if(XPLMProbeTerrainXYZ(probe,float(p.x),10000.f,float(p.z),&site)!=xplm_ProbeHitTerrain)return 1.;
+    const double angle=XPLMGetDataf(sunBearing),elevation=XPLMGetDataf(sun);
+    if(!std::isfinite(angle+elevation+site.locationY+site.normalY+site.normalX+site.normalZ))return 1.;
+    bool shadow=false;
+    if(elevation>0&&elevation<50&&!site.is_wet){
+        for(double d:{450.,1350.,3000.}){
+            XPLMProbeInfo_t obstacle{};obstacle.structSize=sizeof(obstacle);
+            if(XPLMProbeTerrainXYZ(probe,float(p.x+d*std::sin(angle*sky::rad)),10000.f,
+                float(p.z-d*std::cos(angle*sky::rad)),&obstacle)==xplm_ProbeHitTerrain &&
+                obstacle.locationY>site.locationY+d*std::tan(elevation*sky::rad)){shadow=true;break;}
+        }
+    }
+    double gain=sky::exposure(site.normalX,site.normalY,site.normalZ,site.is_wet!=0,angle,elevation,shadow);
+    double lat,lon,height;
+    XPLMLocalToWorld(site.locationX,site.locationY,site.locationZ,&lat,&lon,&height);
+    if(std::isfinite(height))gain*=sky::smooth((day.base-height)/400.);
+    return 1.+(gain-1.)*day.terrain*.01;
+}
 void localWeather(Point pos,double now,double dt){
     heat=sun?sky::heating(XPLMGetDataf(sun)):1.;
     if(!probe||!temps||!zLevels||!windNow||!windFrom||!day.wave){
@@ -198,7 +232,7 @@ void clear() {
     field=false;
     version=ceiling=0;
     initialized=false;
-    wave=targetWave=nextProbe=0;heat=1;
+    wave=targetWave=nextProbe=front=rotor=0;heat=1;surfaces=0;
     elapsed=epoch=updraft=torque=0;
     refreshed=false;
     for(auto& item:local)item.symbol.clear();
@@ -285,8 +319,8 @@ Ref registerDegrees(const char* name,double& degrees) {
 }
 void unregisterRefs() {
     for(auto& s:settings)if(s.ref){XPLMUnregisterDataAccessor(s.ref);s.ref=nullptr;}
-    for(auto r:{elapsedRef,updraftRef,torqueRef,heatRef,waveRef})if(r)XPLMUnregisterDataAccessor(r);
-    elapsedRef=updraftRef=torqueRef=heatRef=waveRef=nullptr;
+    for(auto r:{elapsedRef,updraftRef,torqueRef,heatRef,waveRef,rotorRef,frontRef,surfaceRef})if(r)XPLMUnregisterDataAccessor(r);
+    elapsedRef=updraftRef=torqueRef=heatRef=waveRef=rotorRef=frontRef=surfaceRef=nullptr;
     for(auto& c:columns) {
         if(c.latRef)XPLMUnregisterDataAccessor(c.latRef);
         if(c.lonRef)XPLMUnregisterDataAccessor(c.lonRef);
@@ -314,11 +348,20 @@ bool refresh(Point pos) {
     const auto e=(lon-longitude)*east,n=(lat-latitude)*north;
     const int cx=int(std::round(e/region::pitch)),cy=int(std::round(n/region::pitch));
     const auto height=std::min(pos.y,pos.y+ceiling-alt);
+    surfaces=0;
     auto display=[&](Marker& marker,Point p,region::Offset source) {
+        double gain=1;
+        if(dynamicSky){
+            gain=siteGain(p);
+            surface[3*surfaces]=float(std::round(source.east));
+            surface[3*surfaces+1]=float(std::round(source.north));
+            surface[3*surfaces+2]=float(gain);
+            ++surfaces;
+        }
         if(!shown){marker.clear();return true;}
         if(dynamicSky){
             const auto c=sky::evolve(day,source,elapsed,alt);
-            if(c.peak*heat<.08){marker.clear();return true;}
+            if(c.peak*heat*gain<.08){marker.clear();return true;}
             XPLMWorldToLocal(latitude+c.n/north,longitude+c.e/east,alt,&p.x,&p.y,&p.z);
             return p.valid() && marker.place(3,p);
         }
@@ -421,7 +464,13 @@ float tick(float,float,int,void*) {
         for(auto& m:trail) if(m.obj)m.clear();
         pending.fill(Sample{});
     }
-    if(dynamicSky && version)localWeather(pos,now,deltaTime);
+    if(dynamicSky && version){
+        localWeather(pos,now,deltaTime);
+        rotor=sky::rotor(wave,XPLMGetDataf(data.altitude),elapsed,day.wind*.514444);
+        double lat,lon,msl;
+        XPLMLocalToWorld(pos.x,pos.y,pos.z,&lat,&lon,&msl);
+        front=sky::convergence(day,(lon-longitude)*east,(lat-latitude)*north,elapsed,msl)*heat;
+    }
     if(version && !refresh(pos)){clear();return -1;}
     const bool airborne=XPLMGetDatai(data.ground)==0;
     const auto tas=XPLMGetDataf(data.airspeed);
@@ -476,18 +525,22 @@ float tick(float,float,int,void*) {
                 active=false;return -1;
             }
             sky::Air air;
+            int index=0;
             auto include=[&](region::Offset p){
-                air.add(sky::evolve(day,p,elapsed,msl),e,n,extent*std::cos(heading),
+                auto core=sky::evolve(day,p,elapsed,msl);
+                if(index<surfaces)core.peak*=surface[3*index+2];
+                ++index;
+                air.add(core,e,n,extent*std::cos(heading),
                     -extent*std::sin(heading),elapsed,day.gust);
             };
             for(auto p:anchors)include(p);
             for(size_t i=0;i<count;i++)include(local[i].source);
             const auto fade=sky::smooth((XPLMGetDataf(data.altitude)-75.)/90.);
-            amount=float(std::clamp((air.w*heat+wave)*fade*mass*9.80665/tas,-320.,650.));
+            amount=float(std::clamp((air.w*heat+wave+rotor+front)*fade*mass*9.80665/tas,-320.,650.));
             updraft=amount*tas/(mass*9.80665);
             if(data.roll && XPLMCanWriteDataRef(data.roll)){
                 auto prior=XPLMGetDataf(data.roll);
-                torque=air.moment(mass)*fade*heat;
+                torque=std::clamp(air.moment(mass)*heat+rotor*65.,-350.,350.)*fade;
                 if(std::isfinite(prior)&&torque!=0)XPLMSetDataf(data.roll,prior+float(torque));
             }
         }
@@ -524,12 +577,18 @@ PLUGIN_API int XPluginStart(char* name,char* signature,char* desc) {
     windNow=XPLMFindDataRef("sim/weather/aircraft/wind_now_speed_msc");
     windFrom=XPLMFindDataRef("sim/weather/aircraft/wind_now_direction_degt");
     sun=XPLMFindDataRef("sim/graphics/scenery/sun_pitch_degrees");
+    sunBearing=XPLMFindDataRef("sim/graphics/scenery/sun_heading_degrees");
+    surfaceRef=XPLMRegisterDataAccessor("soaringlab/lift/surface",xplmType_FloatArray,0,
+        nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,readSurface,nullptr,
+        nullptr,nullptr,surface.data(),nullptr);
+    rotorRef=registerDegrees("soaringlab/lift/rotor_ms",rotor);
+    frontRef=registerDegrees("soaringlab/lift/front_ms",front);
     heatRef=registerDegrees("soaringlab/lift/heat",heat);
     waveRef=registerDegrees("soaringlab/lift/lee_ms",wave);
     elapsedRef=registerDegrees("soaringlab/lift/elapsed",elapsed);
     updraftRef=registerDegrees("soaringlab/lift/updraft",updraft);
     torqueRef=registerDegrees("soaringlab/lift/roll_nm",torque);
-    if(!heatRef||!waveRef||!elapsedRef||!updraftRef||!torqueRef){unregisterRefs();return 0;}
+    if(!surfaceRef||!rotorRef||!frontRef||!heatRef||!waveRef||!elapsedRef||!updraftRef||!torqueRef){unregisterRefs();return 0;}
     showRef=registerSwitch("soaringlab/lift/visible",visible);
     activeRef=registerSwitch("soaringlab/lift/active",active);
     placedRef=XPLMRegisterDataAccessor("soaringlab/lift/placed",xplmType_Int,0,

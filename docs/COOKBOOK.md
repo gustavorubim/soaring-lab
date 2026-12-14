@@ -8,12 +8,14 @@ Start over Adelaide in the unpowered JS3. Find a practice thermal, look for a se
 
 *The arrow is your glider. In this example there are 40 practice thermals within 10 km. You can inspect any teal marker without planning a route.*
 
-**Tested setup** · Soaring Lab 0.2.0 development build · X-Plane 12.4.4 · XCSoar 7.46.1 · Windows x64. This guide covers simulator exercises only. The aircraft, lift model and terrain estimates are experimental. Use real flight manuals and instruction for real flying.
+**Tested setup** · Soaring Lab 0.3.0 development build · X-Plane 12.4.4 · XCSoar 7.46.1 · Windows x64. This guide covers simulator exercises only. The aircraft, lift model and terrain estimates are experimental. Use real flight manuals and instruction for real flying.
 
 ## Choose a recipe
 
 | I want to… | Start here |
 | --- | --- |
+| Fly straight from X-Plane | [Fly without the desktop](#fly-without-the-desktop) |
+| Review my own flight | [Record and compare flights](#record-and-compare-flights) |
 | Set everything up | [Install the app](#install-the-app) → [Install and verify both gliders](#install-and-verify-both-gliders) |
 | Fly without learning the motor controls first | [Start over Adelaide](#start-over-adelaide) → [Find lift in free flight](#find-lift-in-free-flight) |
 | Practise with moving cores and hide the rings | [Fly a changing sky](#fly-a-changing-sky) |
@@ -28,16 +30,38 @@ Start over Adelaide in the unpowered JS3. Find a practice thermal, look for a se
 
 **How to follow along.** Bold labels are controls to look for. An arrow between labels means choose them in order. Each exercise ends with something you can check. On a smaller screen, scroll inside the right panel for more controls. Click a screenshot for a larger view.
 
+## Fly without the desktop
+
+1. With X-Plane closed, unzip **SoaringLab-JS3-0.3.0.zip** into an empty `Aircraft/Soaring Lab` folder. If both JS3s are already installed at this version, skip extraction. Leave the desktop app closed.
+2. Choose **JS3 Rapture 18 m** in X-Plane for an unpowered flight or **JS3 RES** for [electric launch](#launch-the-js3-res). Set the simulator weather normally. The glider needs neither a Web API connection nor a separate XCSoar installation.
+3. With instrument power and avionics on, look at the portrait screen. **Flight** shows airspeed, altitude, total energy, a short ground track, wind and a 90-second history. The lower left button changes to **Systems**. You can also use **Plugins → JS3 flight computer → Flight / Systems**.
+4. For a high airborne start, check the controls before unpausing. If you want neutral glide settings, click the top centre bezel above 75 m AGL. The command sets the flaps, trim and airbrakes once. Your saved controls otherwise stay as you left them.
+5. To test the ballast, start with equal water in both wing stations. On **Systems**, click **Dump water** and watch the total mass and water decrease together. Click **Stop water dump**. An imbalance inhibits draining. Start a fresh flight to refill.
+6. Optional on Windows, use the lower right **XCSoar** button or **Plugins → JS3 flight computer → Open XCSoar**. Review its first-run notice yourself. Use the XCSoar window for input, keep it unminimized and unpause for GPS updates. The lower left button returns to the native pages. After switching aircraft, use **Open XCSoar** again to reconnect.
+
+**Separate profiles.** The aircraft starts the bundled client with data under `%LOCALAPPDATA%\SoaringLab\AircraftData`. It streams GPS, airspeed, pressure altitude and total energy over loopback. For a desktop task or development build, exit that standalone client, then use [Connect XCSoar](#connect-xcsoar). The two profiles keep their own maps and settings. Close both clients before updating the aircraft.
+
+## Record and compare flights
+
+1. In X-Plane, choose **Plugins → JS3 flight computer → Start / stop flight recording**. Check for **REC** on the native display. Fly for at least a minute. Select the command again to finish. X-Plane saves a timestamped CSV in `%LOCALAPPDATA%\SoaringLab\Flights`. Paste that path into File Explorer.
+2. In **Training**, choose **Open CSV**. You can review a flight with X-Plane closed. With no previous recording, **Try example** opens a short pass recorded in the simulator using Coastal front near Adelaide.
+3. Alternatively click **Record flight** while the app is connected. Switch to Planner and keep flying. Stop from the recording badge or return to **Training → Stop & save**. The app keeps the latest flight locally. Use **Export** before replacing it.
+4. Press **4×** or scrub the timeline. The track is north up. Green shows positive total energy, orange negative and blue powered flight. Read altitude, airspeed, total energy and bank for the selected sample. **Compare a flight** overlays another CSV in purple, aligned by location and elapsed time. Fly from the same start for a useful comparison.
+5. Choose **Core finder**, **Three turns** or **Distance**. Aim for a sustained climb, three climbing circles or 10 km of ground track. The last-circle offset points toward stronger samples relative to the circle centre. Wind drift and pilot manoeuvres affect this estimate. Powered segments are excluded from the climb measurements.
+6. Move **MacCready** to compare still-air cruise speeds at the recorded mass. This exercise uses the prototype polar over a limited range. It does not model terrain clearance, headwind or applicable airspeed limits.
+
+[![Training with a recorded Coastal front pass, flight readings and the challenge selector](training.png)](training.png)
+
 ## Install the app
 
 ### Windows with the full simulator integration
 
 1. Install X-Plane 12 and the scenery you want to use. For this tutorial, choose the area around Adelaide in South Australia. Start X-Plane once, confirm you can load a normal flight, then close it.
 2. Sign in to GitHub and open [Soaring Lab desktop builds](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml). Pick a successful run on **main**. On the run summary, scroll to **Artifacts**. Choose **desktop-windows-2022**. This is the Windows package even if your PC runs Windows 11. If the artifact has expired, use a newer successful run. [GitHub's download instructions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) show the page.
-3. Extract the downloaded ZIP. Look for `Soaring-Lab-0.2.0-x64-Setup.exe`. The version number can change. The separate `SoaringLab-JS3-0.2.0.zip` contains just the aircraft. Leave it zipped when using the app installer.
+3. Extract the downloaded ZIP. Look for `Soaring-Lab-0.3.0-x64-Setup.exe`. The version number can change. The separate `SoaringLab-JS3-0.3.0.zip` contains just the aircraft. Leave it zipped when using the app installer.
 4. This preview is unsigned. Verify the repository and build you downloaded. If Windows blocks it or you cannot verify the source, stop and use the [local build instructions](packaging.md).
 5. Run Setup, choose the install location for **Soaring Lab**, and finish. Open **Soaring Lab** from the Start menu. X-Plane has its own folder, which you will select in the next exercise. The Windows build includes Python, XCSoar, both gliders and their plugins.
-6. Check the four tabs across the top. **Hangar** manages aircraft. **Flight lab** starts and monitors a flight. **Planner** shows live lift and routes. **Flight replay** plays an offline recording. The book icon opens **Quick start**. Use **Go to Hangar** or the **×** to leave it.
+6. Check the five tabs across the top. **Hangar** manages aircraft. **Flight lab** starts and monitors a flight. **Planner** shows live lift and routes. **Training** reviews your own flights. **Flight replay** plays an offline recording. The book icon opens **Quick start**. Use **Go to Hangar** or the **×** to leave it.
 
 [![Hangar with four navigation tabs, aircraft choices and Install and manage at bottom right](cookbook/hangar.webp)](cookbook/hangar.webp)
 
@@ -125,14 +149,16 @@ For an X-Plane tow exercise, choose the unpowered **Jonker JS3 Rapture 18 m** in
 
 **Goal** · Try an evolving field with or without visual help. For the fixed seven-core task later in the guide, skip this exercise or stop the day and reload the flight afterwards.
 
-1. Load the JS3 airborne over Adelaide. Start with zero ballast. The **Water ballast** menu adds mass at flight creation. You can use up to 158 kg in the glider or 55 kg in the RES. Water is a balanced, fixed load for this flight. To change it, start a new flight.
+1. Load the JS3 airborne over Adelaide. Start with zero ballast. The **Water ballast** menu adds mass at flight creation. You can use up to 158 kg in the glider or 55 kg in the RES. The two wing tanks share the load. Drain water from the cockpit Systems page.
 2. In **Flight lab → Soaring weather → Configure**, select **Club day**. Leave the base at 2,700 m MSL, above the starting altitude. Pick **Explore**.
 3. Click **Apply to X-Plane**. This replaces regional winds, turbulence and cloud layers and disables native thermals. Resume the simulator for a few seconds. The field starts with markers and no extra force.
 4. Open **Planner → Free flight**. Watch how the radii and strengths change. Choose **Assist** in Planner or **Practice lift** in Flight lab to feel the sink near the edge and a roll cue as one wing reaches the core first. The live applied value in Flight lab measures the contribution from the plugin. Compare it with total energy on the variometer.
 5. Back in **Soaring weather**, select **Blind**. The thermal symbols disappear from the simulator and map while the lift continues. **Coach** hides them after 90 seconds from field placement. Select **Explore** to see them again. Relaunch XCSoar if an earlier fixed task left thermal waypoints visible.
 6. Use **Stop field · keep weather** to remove the field. Reload your original weather separately in X-Plane. To follow the fixed-field exercises below, load a fresh Adelaide start and select **Markers**.
 
-[![Soaring weather controls with four presets and three hint modes](soaring-weather.png)](soaring-weather.png)
+**Try Coastal front.** Apply this preset over Adelaide and enable Practice lift when airborne. With hints and thermals visible, the dashed teal line in Planner marks a moving convergence band. Cross it, fly along it, then switch to Blind. Use **Save weather** to export a small JSON file. **Load weather** brings the settings back for review. Press **Apply to X-Plane** to use them. Repeat from the same location, heading and time for a similar exercise.
+
+[![Soaring weather controls with five presets and three hint modes](soaring-weather.png)](soaring-weather.png)
 
 [![Inspecting a moving core in Planner with 37 options within 10 km](soaring-map.png)](soaring-map.png)
 
