@@ -317,9 +317,11 @@ Open **Config → Configuration → Setup → Units → Preset**. The sample pro
 3. Single-click near a symbol. The **Map elements at this location** list can contain multiple objects. Read the selected name before choosing **Details**. Choose **Close** to leave your navigation alone. **GoTo** changes your navigation target. Use Planner's bearing line when you just want to look.
 4. Double-click the map to explore **Display** for map presentation or **Info** for flight information. **Nav → Waypoint List** helps locate a named point. **Nav → Previous Turnpoint** and **Next Turnpoint** are manual task controls when available. Check the active target before using them.
 
-| Paused map with exercise labels | What a single click finds |
-| --- | --- |
-| [![XCSoar map around Gawler with SL-L labels, a paused GPS warning and InfoBoxes](cookbook/xc-paused.jpg)](cookbook/xc-paused.jpg) | [![Map elements selecting Gawler Street with Details, GoTo and Close](cookbook/xc-elements.jpg)](cookbook/xc-elements.jpg) |
+| Fresh position fix | After a pause | What a single click finds |
+| --- | --- | --- |
+| [![Glider at Gawler with 2,097 m GPS altitude, 1,937 m above terrain and 63.3 kt ground speed](cookbook/xc-fix.jpg)](cookbook/xc-fix.jpg) | [![XCSoar map around Gawler with SL-L labels, a paused GPS warning and InfoBoxes](cookbook/xc-paused.jpg)](cookbook/xc-paused.jpg) | [![Map elements selecting Gawler Street with Details, GoTo and Close](cookbook/xc-elements.jpg)](cookbook/xc-elements.jpg) |
+
+**Read the first picture.** The glider symbol is just east of Gawler. **Alt GPS** shows 6,881 ft, with **2,097 m** printed underneath. That matches the Flight lab strip. **H AGL** shows **1,937 m** because the ground here is about 160 m above sea level. The waypoint distance can stay blank until you choose a target. In the second picture, the last position has expired during a pause.
 
 *In the right image a click near a practice label selected Gawler Street. Zoom in or use the waypoint list if a different object is selected.*
 
