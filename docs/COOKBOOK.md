@@ -8,7 +8,7 @@ Start over Adelaide in the unpowered JS3. Find a practice thermal, look for a se
 
 *The arrow is your glider. In this example there are 40 practice thermals within 10 km. You can inspect any teal marker without planning a route.*
 
-**Tested setup** · Soaring Lab 0.4.0 development build · X-Plane 12.4.4 · XCSoar 7.46.1 · Windows x64. This guide covers simulator exercises only. The aircraft, lift model and terrain estimates are experimental. Use real flight manuals and instruction for real flying.
+**Tested setup** · Soaring Lab 0.4.2 development build · X-Plane 12.4.4 · XCSoar 7.46.1 · Windows x64. This guide covers simulator exercises only. The aircraft, lift model and terrain estimates are experimental. Use real flight manuals and instruction for real flying.
 
 ## Choose a recipe
 
@@ -32,14 +32,16 @@ Start over Adelaide in the unpowered JS3. Find a practice thermal, look for a se
 
 ## Fly without the desktop
 
-1. With X-Plane closed, unzip **SoaringLab-JS3-0.4.0.zip** into an empty `Aircraft/Soaring Lab` folder. If both JS3s are already installed at this version, skip extraction. Leave the desktop app closed.
+1. With X-Plane closed, unzip **SoaringLab-JS3-0.4.2.zip** into an empty `Aircraft/Soaring Lab` folder. If both JS3s are already installed at this version, skip extraction. Leave the desktop app closed.
 2. Choose **JS3 Rapture 18 m** in X-Plane for an unpowered flight or **JS3 RES** for [electric launch](#launch-the-js3-res). Set the simulator weather normally. The glider needs neither a Web API connection nor a separate XCSoar installation.
-3. With instrument power and avionics on, look at the portrait screen. **Flight** shows airspeed, altitude, total energy, a short ground track, wind and a 90-second history. The lower left button changes to **Systems**. You can also use **Plugins → JS3 flight computer → Flight / Systems**.
+3. With instrument power and avionics on, wait a few seconds for XCSoar to start on the portrait screen. Review any first-run notice in the XCSoar window. Use the lower left button to return to **Flight** and again for **Systems**. You can also use **Plugins → JS3 flight computer → Flight / Systems**.
 4. For a high airborne start, check the controls before unpausing. If you want neutral glide settings, click the top centre bezel above 75 m AGL. The command sets the flaps, trim and airbrakes once. Your saved controls otherwise stay as you left them.
 5. To test the ballast, start with equal water in both wing stations. On **Systems**, click **Dump water** and watch the total mass and water decrease together. Click **Stop water dump**. An imbalance inhibits draining. Start a fresh flight to refill.
-6. Optional on Windows, use the lower right **XCSoar** button or **Plugins → JS3 flight computer → Open XCSoar**. Review its first-run notice yourself. Use the XCSoar window for input, keep it unminimized and unpause for GPS updates. The lower left button returns to the native pages. After switching aircraft, use **Open XCSoar** again to reconnect.
+6. Return to the map with the lower right **XCSoar** button or **Plugins → JS3 flight computer → Open XCSoar**. This also restores a minimized client. Use the XCSoar window for input, keep it open behind X-Plane and unpause for GPS updates. Reconnecting after switching aircraft can take about 30 seconds.
 
-**Separate profiles.** The aircraft starts the bundled client with data under `%LOCALAPPDATA%\SoaringLab\AircraftData`. It streams GPS, airspeed, pressure altitude and total energy over loopback. For a desktop task or development build, exit that standalone client, then use [Connect XCSoar](#connect-xcsoar). The two profiles keep their own maps and settings. Close both clients before updating the aircraft.
+**Separate profiles.** The aircraft starts the bundled client with data under `%LOCALAPPDATA%\SoaringLab\AircraftData`. It streams GPS, airspeed, pressure altitude and total energy over loopback. It can read existing Adelaide and Alps maps downloaded through Soaring Lab. For a desktop task or development build, use [Connect XCSoar](#connect-xcsoar) before loading the aircraft. The two profiles keep their own tasks and device settings. Close both clients before updating the aircraft.
+
+![XCSoar running on the JS3 RES center display at Adelaide without the desktop app](preview/JS3-XCSoar-Adelaide.jpg)
 
 ## Record and compare flights
 
@@ -58,7 +60,7 @@ Start over Adelaide in the unpowered JS3. Find a practice thermal, look for a se
 
 1. Install X-Plane 12 and the scenery you want to use. For this tutorial, choose the area around Adelaide in South Australia. Start X-Plane once, confirm you can load a normal flight, then close it.
 2. Sign in to GitHub and open [Soaring Lab desktop builds](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml). Pick a successful run on **main**. On the run summary, scroll to **Artifacts**. Choose **desktop-windows-2022**. This is the Windows package even if your PC runs Windows 11. If the artifact has expired, use a newer successful run. [GitHub's download instructions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) show the page.
-3. Extract the downloaded ZIP. Look for `Soaring-Lab-0.4.0-x64-Setup.exe`. The version number can change. The separate `SoaringLab-JS3-0.4.0.zip` contains just the aircraft. Leave it zipped when using the app installer.
+3. Extract the downloaded ZIP. Look for `Soaring-Lab-0.4.2-x64-Setup.exe`. The version number can change. The separate `SoaringLab-JS3-0.4.2.zip` contains just the aircraft. Leave it zipped when using the app installer.
 4. This preview is unsigned. Verify the repository and build you downloaded. If Windows blocks it or you cannot verify the source, stop and use the [local build instructions](packaging.md).
 5. Run Setup, choose the install location for **Soaring Lab**, and finish. Open **Soaring Lab** from the Start menu. X-Plane has its own folder, which you will select in the next exercise. The Windows build includes Python, XCSoar, both gliders and their plugins.
 6. Check the five tabs across the top. **Hangar** manages aircraft. **Flight lab** starts and monitors a flight. **Planner** shows live lift and routes. **Training** reviews your own flights. **Flight replay** plays an offline recording. The book icon opens **Quick start**. Use **Go to Hangar** or the **×** to leave it.
@@ -554,7 +556,7 @@ Use this recipe for testing a change before contributing it upstream.
 | Export button missing or route rejected | Choose **Task → Show controls** if needed and scroll down. Check names, total rows and consecutive spacing. You need at least two points. |
 | Task visible in Planner but absent from XCSoar | Use **Save to XCSoar → Save task**, then load the timestamped file from the managed client's **Task Manager → Manage → Browse**. |
 | Route will not advance | Check **Track task**, resume X-Plane, return to Task mode and enter then exit the start cylinder. Check which app is showing the stalled target. |
-| **No frame received** or standby screen | Restore the managed XCSoar window. Wait briefly, then check [both mirrors](#use-both-mirrors). The Hangar preview always uses a static panel. |
+| **No frame received** or standby screen | Check avionics power and press **Plugins → JS3 flight computer → Open XCSoar**. Keep the window unminimized. For the Planner mirror, start XCSoar from the desktop app. The Hangar preview uses a static panel. |
 
 [Return to the recipe list](#choose-a-recipe) · [Project overview](../README.md) · [Platform notes](packaging.md) · [XCSoar manuals](https://www.xcsoar.org/docs/)
 

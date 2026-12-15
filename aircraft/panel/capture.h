@@ -49,6 +49,8 @@ struct Feed {
 };
 
 inline std::atomic<DWORD> localPid{};
+enum class MirrorState { idle, opening, minimized, live, blocked };
+inline std::atomic<MirrorState> mirrorState{MirrorState::idle};
 struct Target {
     DWORD pid{};
     HWND hwnd{};
@@ -59,7 +61,7 @@ struct Target {
         auto& self = *reinterpret_cast<Target*>(value);
         DWORD owner = 0;
         GetWindowThreadProcessId(w, &owner);
-        if (owner != self.pid || !IsWindowVisible(w) || IsIconic(w) ||
+        if (owner != self.pid || !IsWindowVisible(w) ||
             GetWindow(w, GW_OWNER)) return TRUE;
         RECT r{};
         if (!GetClientRect(w, &r) || r.right < 120 || r.bottom < 180) return TRUE;
@@ -79,8 +81,7 @@ struct Target {
         return readPid() == pid;
     }
 
-    static DWORD readPid() {
-        if(auto own=localPid.load())return own;
+    static DWORD desktopPid() {
         wchar_t root[32768];
         auto n = GetEnvironmentVariableW(L"LOCALAPPDATA",root,32768);
         if (!n || n >= 32768) return 0;
@@ -91,7 +92,21 @@ struct Target {
         return input.eof() ? id : 0;
     }
 
-    bool find() {
+    static DWORD readPid() {
+        // The app's managed client can start after the aircraft. Do not
+        // let an old desktop pid file mask a still-running aircraft client.
+        const DWORD desktop=desktopPid(), own=localPid.load();
+        if(!desktop || !own)return desktop ? desktop : own;
+        winrt::handle candidate(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION|SYNCHRONIZE,FALSE,desktop));
+        wchar_t path[32768];DWORD len=32768;
+        if(candidate && WaitForSingleObject(candidate.get(),0)==WAIT_TIMEOUT &&
+           QueryFullProcessImageNameW(candidate.get(),0,path,&len) &&
+           !_wcsicmp(std::filesystem::path(path).filename().c_str(),L"XCSoar.exe"))return desktop;
+        return own;
+    }
+
+    bool locate() {
+        hwnd=nullptr;area=0;
         pid = readPid();
         if (!pid) return false;
         process.attach(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE,FALSE,pid));
@@ -101,8 +116,17 @@ struct Target {
         if (!QueryFullProcessImageNameW(process.get(),0,file,&n) ||
             _wcsicmp(std::filesystem::path(file).filename().c_str(),L"XCSoar.exe") != 0)
             return false;
+        if(WaitForSingleObject(process.get(),0)!=WAIT_TIMEOUT)return false;
         EnumWindows(choose,reinterpret_cast<LPARAM>(this));
-        return authorized();
+        return true; // also recognize a process starting up or minimized
+    }
+    bool minimized() const {return hwnd && IsIconic(hwnd);}
+    bool find() {return locate() && authorized();}
+    void restore() const {
+        DWORD owner{};
+        if(minimized() && GetWindowThreadProcessId(hwnd,&owner) && owner==pid &&
+           WaitForSingleObject(process.get(),0)==WAIT_TIMEOUT)
+            ShowWindowAsync(hwnd,SW_SHOWNOACTIVATE);
     }
 };
 
@@ -204,15 +228,28 @@ inline void capture(std::stop_token stop, Feed* feed) noexcept {
         while (!stop.stop_requested()) {
             try {
                 Target target;
-                if (target.find()) {
+                if (!target.locate()) mirrorState=MirrorState::idle;
+                else if(target.minimized()) mirrorState=MirrorState::minimized;
+                else if(target.authorized()) {
+                    mirrorState=MirrorState::opening;
                     WindowStream stream(target);
+                    const auto started=GetTickCount64();
+                    bool received=false;
                     while (!stop.stop_requested() && target.authorized()) {
                         auto pixels = stream.next();
-                        if (pixels && target.authorized()) feed->publish(std::move(pixels));
+                        if (pixels && target.authorized()) {
+                            feed->publish(std::move(pixels));
+                            received=true;
+                            mirrorState=MirrorState::live;
+                        }
+                        if(!received && GetTickCount64()-started>5000){
+                            mirrorState=MirrorState::blocked;
+                            break;
+                        }
                         std::this_thread::sleep_for(100ms);
                     }
-                }
-            } catch (...) { /* Resizing, device loss, or capture unavailable. */ }
+                }else mirrorState=MirrorState::opening;
+            } catch (...) { mirrorState=MirrorState::blocked; }
             feed->publish(nullptr);
             for (int i=0; i<10 && !stop.stop_requested(); ++i) std::this_thread::sleep_for(50ms);
         }

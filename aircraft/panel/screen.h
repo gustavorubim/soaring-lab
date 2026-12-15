@@ -40,6 +40,27 @@ inline std::string num(double x,const char* fmt="%.0f"){
     char s[64];sprintf_s(s,fmt,x);return s;
 }
 inline bool recording=false;
+inline bool autoPending=true;
+inline ULONGLONG poweredSince=0;
+inline void openComputer(bool automatic){
+    autoPending=false;
+    nativeOnly=false;
+    systems=false;
+    try{
+        panel::Target active;
+        if(!active.locate()){
+            char path[2048]{};
+            XPLMGetPluginInfo(XPLMGetMyID(),nullptr,path,nullptr,nullptr);
+            auto dir=fs::path(reinterpret_cast<const char8_t*>(path)).parent_path().parent_path().parent_path().parent_path()/L"Avionics";
+            if(!link.open(dir,automatic)){
+                link.close();report("XCSoar unavailable - check Avionics");return;
+            }
+            active.locate();
+        }
+        if(!automatic)active.restore();
+        report("Connecting XCSoar");
+    }catch(...){link.close();report("Unable to start XCSoar");}
+}
 inline void render(bool valid){
     Canvas c;if(!c.pixels)return;
     const auto& s=state;
@@ -99,7 +120,18 @@ inline void render(bool valid){
             c.label(300,670,36,s.dump?gold:mint,s.dump?"STOP WATER DUMP":"DUMP WATER",true);
             c.label(300,734,25,dim,"Both wing tanks   /   "+num(s.water/2,"%.1f")+" kg each",true);
         }
-        if(GetTickCount64()<until){c.box(0,776,600,48,ink);c.label(300,780,26,gold,notice,true);}
+        std::string status;
+        if(GetTickCount64()<until)status=notice;
+        else if(!nativeOnly){
+            switch(panel::mirrorState.load()){
+                case panel::MirrorState::minimized:status="Minimized - press XCSoar to restore";break;
+                case panel::MirrorState::blocked:status="Check XCSoar window capture";break;
+                case panel::MirrorState::opening:status="Waiting for XCSoar window";break;
+                case panel::MirrorState::idle:status=autoPending?"Starting XCSoar":"Press XCSoar to open map";break;
+                default:break;
+            }
+        }
+        if(!status.empty()){c.box(0,776,600,48,ink);c.label(300,780,26,gold,status,true);}
         c.box(0,830,297,70,tile);c.box(302,830,298,70,RGB(9,95,84));
         c.label(149,845,30,white,systems?"FLIGHT":"SYSTEMS",true);
         c.label(450,845,30,white,"XCSoar",true);
@@ -146,6 +178,7 @@ inline int action(XPLMCommandRef cmd,XPLMCommandPhase phase,void*){
     if(cmd==logCmd){
         try{toggleLog();}catch(...){stopRecord();report("Flight log unavailable");}
     }else if(cmd==pageCmd){
+        autoPending=false;
         panel::Target active;
         if(nativeOnly||!active.find())systems=!systems;
         else systems=false;
@@ -155,18 +188,14 @@ inline int action(XPLMCommandRef cmd,XPLMCommandPhase phase,void*){
             auto d=XPLMFindCommand("soaringlab/water/toggle");if(d)XPLMCommandOnce(d);
         }
     }else if(cmd==xcCmd){
-        try{
-            panel::Target active;
-            if(!panel::localPid && active.find()){nativeOnly=false;return 0;}
-            if(!link.open()){link.close();report("XCSoar unavailable - check Avionics");}
-            else report("Opening XCSoar");
-        }catch(...){link.close();report("Unable to start XCSoar");}
+        openComputer(false);
     }
     return 0;
 }
 inline void menuClick(void*,void* command){XPLMCommandOnce(static_cast<XPLMCommandRef>(command));}
 inline void controls(bool enable){
     if(enable){
+        autoPending=true;poweredSince=0;until=0;state={};
         auto root=XPLMFindPluginsMenu();
         parentItem=XPLMAppendMenuItem(root,"JS3 flight computer",nullptr,1);
         menu=XPLMCreateMenu("JS3 flight computer",root,parentItem,menuClick,nullptr);
@@ -187,6 +216,19 @@ inline void controls(bool enable){
 inline float update(float,float,int,void*){
     try{
         const bool ok=sample();
+        // Wait for the user aircraft's position and avionics to settle. Do
+        // this once per load, never respawn a client the pilot just closed.
+        if(!ok||!state.on)poweredSince=0;
+        else if(autoPending){
+            const auto now=GetTickCount64();
+            if(!poweredSince)poweredSince=now;
+            if(now-poweredSince>=3000){
+                char name[256]{},path[1024]{};
+                XPLMGetNthAircraftModel(0,name,path);
+                if(!_stricmp(name,"JS3.acf")||!_stricmp(name,"JS3_RES.acf"))
+                    openComputer(true);
+            }
+        }
         if(ok){link.step();record();}
         recording=logbook.is_open();
         render(ok);

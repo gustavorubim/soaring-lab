@@ -97,6 +97,26 @@ inline std::string nmea(const Sample& s){
     sprintf_s(buf,"LXWP0,N,%.2f,%.1f,%.2f,,,,,,,,",s.tas*3.6,s.pressure,s.te);
     return out+sentence(buf);
 }
+// Aircraft and desktop profiles have independent device settings and polars.
+// Reuse only existing map files. Never import the desktop device or ASK 21 polar.
+inline std::string regionalMap(const fs::path& lab,const Sample& s,const std::string& prior){
+    const auto name=fs::path(reinterpret_cast<const char8_t*>(prior.c_str())).filename();
+    if(!prior.empty() && name!=L"AUS_ADELAIDE.xcm" && name!=L"ALPS.xcm")return prior;
+    const wchar_t* region=nullptr;
+    if(fabs(s.lat+34.9)<2 && fabs(s.lon-138.5)<2)region=L"AUS_ADELAIDE.xcm";
+    if(fabs(s.lat-45.7)<2 && fabs(s.lon-7.37)<3)region=L"ALPS.xcm";
+    if(region){
+        for(auto folder:{L"AircraftData",L"XCSoarData"}){
+            const auto candidate=lab/folder/L"maps"/region;
+            std::error_code ec;
+            if(fs::is_regular_file(candidate,ec)){
+                auto utf=candidate.u8string();
+                return std::string(reinterpret_cast<const char*>(utf.data()),utf.size());
+            }
+        }
+    }
+    return prior;
+}
 // The aircraft hosts its own loopback-only LX stream. No HTTP or companion
 // process is involved. Never block X-Plane waiting for a client.
 struct Link {
@@ -118,12 +138,9 @@ struct Link {
         wsa=false;
         if(process){CloseHandle(process);process=nullptr;}
     }
-    bool open(){
+    bool open(const fs::path& dir,bool automatic){
         if(process&&WaitForSingleObject(process,0)==WAIT_TIMEOUT){nativeOnly=false;return true;}
         close();
-        char path[2048]{};
-        XPLMGetPluginInfo(XPLMGetMyID(),nullptr,path,nullptr,nullptr);
-        auto dir=fs::path(reinterpret_cast<const char8_t*>(path)).parent_path().parent_path().parent_path().parent_path()/L"Avionics";
         auto exe=dir/L"XCSoar.exe";
         if(!fs::is_regular_file(exe))return false;
         wchar_t root[32768];auto size=GetEnvironmentVariableW(L"LOCALAPPDATA",root,32768);
@@ -159,23 +176,31 @@ struct Link {
         if(process){panel::localPid=pid;nativeOnly=false;return true;}
         const std::string defaults="DeviceA=\"LX\"\nPortType=\"tcp_client\"\nPortIPAddress=\"127.0.0.1\"\nPortEnabled=\"1\"\nPortTCPPort=\""+
             std::to_string(ntohs(addr.sin_port))+"\"\nPortSyncFromDevice=\"0\"\nPortSyncToDevice=\"0\"\n";
-        std::string body;
+        std::string body,priorMap;
         if(fs::exists(profile)){
             std::ifstream in(profile);
             if(!in)return false;
             std::string line;
             while(std::getline(in,line)){
+                if(line.starts_with("MapFile=\"") && line.ends_with('"') && line.size()>=10){
+                    priorMap=line.substr(9,line.size()-10);
+                    continue;
+                }
                 auto i=line.find('=');
                 if(i==std::string::npos||("\n"+defaults).find("\n"+line.substr(0,i+1))==std::string::npos)body+=line+"\n";
             }
             if(in.bad())return false;
         }else body="AircraftType=\"JS3 Rapture 18m\"\nPolarName=\"JS-3 (18m)\"\nPolarInformation=\"398,158,100,-0.55,130,-0.72,160,-1.12,9.95,57.5\"\nHideQuickGuideDialogOnStartup=\"1\"\nAutoLogger=\"2\"\n";
+        const auto map=regionalMap(data.parent_path(),state,priorMap);
+        if(!map.empty())body+="MapFile=\""+map+"\"\n";
+        if(body.find("LastSeenNewsVersion=")==std::string::npos)body+="LastSeenNewsVersion=\"7.46.1\"\n";
         auto tmp=profile;tmp+=L".tmp";
         std::ofstream file(tmp);
         file<<body<<defaults;file.close();
         if(!file||!MoveFileExW(tmp.c_str(),profile.c_str(),MOVEFILE_REPLACE_EXISTING))return false;
         auto cmd=L"\""+exe.wstring()+L"\" \"-datapath="+data.wstring()+L"\" \"-profile="+profile.wstring()+L"\" -fly -640x960";
         STARTUPINFOW si{};si.cb=sizeof(si);PROCESS_INFORMATION pi{};
+        if(automatic){si.dwFlags=STARTF_USESHOWWINDOW;si.wShowWindow=SW_SHOWNOACTIVATE;}
         if(!CreateProcessW(exe.c_str(),cmd.data(),nullptr,nullptr,FALSE,0,nullptr,dir.c_str(),&si,&pi))return false;
         CloseHandle(pi.hThread);process=pi.hProcess;panel::localPid=pi.dwProcessId;
         if(GetProcessTimes(process,&birth,&end,&cpu,&user)){

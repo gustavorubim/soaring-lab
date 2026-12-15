@@ -2,7 +2,9 @@
 
 The Windows aircraft reads X-Plane datarefs directly and renders the Flight and Systems pages on the central display. Use the lower left button or **Plugins → JS3 flight computer → Flight / Systems**. Start and stop a CSV with the recording menu item. Logs go to `%LOCALAPPDATA%\SoaringLab\Flights`. Leave the app closed or use Training to review a log later.
 
-The lower right button opens XCSoar from the aircraft's Avionics folder. The aircraft sends GGA, RMC and LXWP0 over a loopback-only TCP socket to this client. The port and process identity are saved alongside the isolated AircraftData profile. After switching aircraft, choose Open XCSoar again to reattach. Alternatively launch a managed client from the desktop app first. Leave its window open and unminimized. Control the map from XCSoar itself.
+Once the JS3 has valid telemetry and three seconds of avionics power, the panel selects XCSoar automatically. It prefers the desktop app's managed window, reconnects a verified aircraft session or starts the bundled client from Avionics. If you close XCSoar or select a native page, the panel respects that choice until you press **XCSoar** or reload the aircraft. The lower right button restores a minimized window. Control the map from XCSoar itself and leave its window open behind X-Plane.
+
+The aircraft sends GGA, RMC and LXWP0 over a loopback-only TCP socket to its standalone client. Its port and process identity are saved alongside the isolated AircraftData profile. Reconnection can take about 30 seconds after an aircraft reload. At Adelaide and Aosta, the aircraft uses available regional maps in AircraftData/maps or XCSoarData/maps. A custom map selection takes precedence. Device settings, glider polar and tasks remain independent.
 
 The plugin is part of `JS3/plugins/SoaringPanel/win_x64/SoaringPanel.xpl`.
 Keep it inside this aircraft. The aircraft's `JS3_cockpit.obj` maps a
@@ -47,3 +49,12 @@ check that the managed XCSoar window is visible and inspect X-Plane's
    left/right orientation and labels against the desktop window, change a
    page, test at night, minimize and restore the window, then reload the
    aircraft. The capture test alone does not verify the X-Plane render pass.
+
+For a standalone integration check on a configured Windows machine, run
+`aircraft\panel\build.cmd integration`, then `.sandbox\panel\integration.exe`
+from the repository root. This requires the local packaged Avionics directory,
+an existing JS3 profile and the Adelaide map downloaded by Soaring Lab. The
+test copies the profile and map under `.sandbox/panel`, starts its own client
+with simulated positions, checks capture and restore, then reconnects the
+same client after recreating the server. Close the test window if XCSoar
+asks for exit confirmation.
