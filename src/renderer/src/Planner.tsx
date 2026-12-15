@@ -224,11 +224,11 @@ export function Planner({open}:{open:boolean}){
           <button id="field" disabled={live?.field==null||(!nearby&&!free)} onClick={()=>action(async()=>{
             await window.lab.field();tell('Unpause briefly to place the field. Assistance is off.')
           })}><MapPin/>{live?.field?'Recenter':'Place'} regional field</button>
-          <p>{live&&!nearby&&!free?'Choose the region containing your flight.':live?.field==null?'Connect a JS3 with the latest lift plugin.':
+          <p>{live&&!nearby&&!free?'Choose the region containing your flight.':live?.field==null?'Load a glider with Global weather installed.':
             !live.visible?'Choose Markers and unpause to see practice thermals around you.':
             blind(sky)?'Hints hidden · '+(live.active?'lift and sink active':'forces off'):
             sky&&cells.length?'Evolving field · '+sky.base+' m MSL · '+(live.active?'lift and sink active':'forces off'):
-            !cells.length?'Unpause briefly to place the field.':live.field&&!live.version?'Update the JS3 to enable regional coverage.':
+            !cells.length?'Unpause briefly to place the field.':live.field&&!live.version?'Check Global weather for regional coverage.':
             live.active?'Practice lift is active. Turn it off for glide tests.':'Markers only. Choose Assist in gliding flight for simulated lift.'}</p>
           {aircraft?.ceiling!=null&&<p className="topHeight">Thermal top · {Math.round(aircraft.ceiling)} m MSL</p>}
         </div>

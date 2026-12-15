@@ -22,5 +22,6 @@ const lab: API = {
   reveal: () => ipcRenderer.invoke('reveal'),
   exportAircraft: () => ipcRenderer.invoke('export'),
   manageAircraft: () => ipcRenderer.invoke('manage-aircraft'),
+  manageWeather: () => ipcRenderer.invoke('manage-weather'),
 }
 contextBridge.exposeInMainWorld('lab', lab)

@@ -11,6 +11,7 @@ static std::map<std::string,float> values;
 static int instances=0,objects=0,writes=0;
 static bool installed=false;
 static const char* path="C:/Sim/Aircraft/Lab/JS3.acf";
+static bool globalInstall=false,ownerPresent=false;
 static std::map<std::string,Ref> registered;
 static Point converted{};
 static int conversions=0;
@@ -48,15 +49,17 @@ void XPLMWorldToLocal(double lat,double lon,double altitude,double* x,double* y,
 }
 void XPLMGetSystemPath(char* p) { strcpy_s(p,512,"C:\\Sim\\"); }
 XPLMPluginID XPLMGetMyID() {return 32;}
+XPLMPluginID XPLMFindPluginBySignature(const char*){return ownerPresent?31:XPLM_NO_PLUGIN_ID;}
 void XPLMGetPluginInfo(XPLMPluginID,char*,char* p,char*,char*) {
-    strcpy_s(p,512,"C:/Sim/Aircraft/Lab/plugins/SoaringLift/win_x64/SoaringLift.xpl");
+    strcpy_s(p,512,globalInstall?"C:/Sim/Resources/plugins/SoaringWeather/win_x64/SoaringWeather.xpl":
+        "C:/Sim/Aircraft/Lab/plugins/SoaringLift/win_x64/SoaringLift.xpl");
 }
 void XPLMGetNthAircraftModel(int,char* f,char* p) {
     strcpy_s(f,256,strrchr(path,'/')+1);
     strcpy_s(p,512,path);
 }
 XPLMObjectRef XPLMLoadObject(const char* p) {
-    assert(std::string(p).starts_with("Aircraft/Lab/plugins/SoaringLift/markers/"));
+    assert(std::string(p).starts_with(globalInstall?"Resources/plugins/SoaringWeather/markers/":"Aircraft/Lab/plugins/SoaringLift/markers/"));
     ++objects;
     return &objects;
 }
@@ -266,5 +269,23 @@ int main(){
     assert(XPluginEnable());writeSwitch(showRef,1);step();assert(instances==1);
     XPluginStop();
     assert(!installed && !objects && !instances && registered.empty() && !bindings && audio==1 && beeps==1);
+    ownerPresent=true;
+    assert(XPluginStart(a,b,c) && XPluginEnable() && delegated && registered.empty() && !installed);
+    XPluginStop();
+    globalInstall=true;
+    assert(XPluginStart(a,b,c) && XPluginEnable() && globalScope && !delegated && bindings==1);
+    path="Aircraft/Laminar Research/Schleicher ASK 21/ASK21.acf";
+    set(glider,1);set(engines,0);set(data.power,9999);
+    togglePractice(toggleCmd,xplm_CommandBegin,nullptr);step();
+    assert(active && placed && field && pureGlider);
+    dynamicSky=1;
+    XPluginReceiveMessage(XPLM_PLUGIN_XPLANE,XPLM_MSG_PLANE_UNLOADED,nullptr);
+    assert(!visible && !active && !instances && !dynamicSky);
+    set(glider,0);writeSwitch(showRef,1);step();assert(!visible && !active);
+    set(glider,1);set(engines,1);
+    togglePractice(toggleCmd,xplm_CommandBegin,nullptr);step();
+    assert(visible && !active && indication==Motor);
+    XPluginStop();
+    assert(!installed && !objects && !instances && registered.empty() && !bindings);
     puts("Lifecycle, paths, read-only placement, coordinates, force, aircraft isolation and cleanup passed");
 }

@@ -2,7 +2,11 @@
 
 See [soaring weather](../../docs/soaring-weather.md) for the optional time-varying field. The baseline tests below use the fixed field.
 
-This Windows aircraft plugin is local to the JS3 and JS3 RES. Training
+The Windows build can run in the JS3 aircraft folder or as the simulator-wide
+[Global weather plugin](../../docs/COOKBOOK.md#fly-the-stock-ask-21).
+The global copy owns the lift datarefs and callbacks when both are present.
+It checks X-Plane's glider metadata and resets assistance on aircraft changes.
+The cockpit switch and violet display below belong to the JS3 family. Training
 starts off. Three integer datarefs can be set from the app.
 
 ### Cockpit check

@@ -62,7 +62,8 @@ export function Training({open}:{open:boolean}){
       try{
         const s=await window.lab.status()
         if(!alive)return
-        if(!/^JS3(_RES)?\.acf$/i.test(s.name))throw Error('Load a JS3 to start recording.')
+        if(!s.glider)throw Error('Load a glider to start recording.')
+        if(next&&!next.name.startsWith(s.name.replace('.acf','')+'  /  ')){record(false);tell('Glider changed. Recording stopped.');return}
         if(s.paused){tell('Paused in X-Plane. Recording will resume with the simulator.');return}
         const {time,lat,lon,alt,ias,te,bank,mass,track}=s
         const q={time,lat,lon,alt,ias,te,bank,mass,track,kw:s.kw??0}
@@ -151,12 +152,12 @@ export function Training({open}:{open:boolean}){
           <span>Mean in circles</span><b>{stats.mean.toFixed(2)} m/s</b></div>
           <p>{last?'Last circle · '+last.ms.toFixed(2)+' m/s. Strongest samples were '+Math.round(last.offset)+' m toward '+Math.round(last.toward)+'° true from the centre.':'Complete a steady circle above 13° bank to see where the strongest samples were.'}</p>
         </section>
-        <section><h3>Speed to fly</h3>
+        {/^JS3(_RES)?\b/i.test(flight.name)&&<section><h3>Speed to fly</h3>
           <div className="topline"><b>MacCready</b><b>{mc.toFixed(1)} m/s</b></div>
           <input aria-label="MacCready" type="range" min="0" max="4" step=".1" value={mc} onChange={e=>climb(+e.target.value)}/>
           <strong>{speedToFly(fix?.mass||398,mc)} km/h</strong>
           <p>JS3 still-air estimate at {Math.round(fix?.mass||398)} kg. Limited to the reference polar. Simulation only.</p>
-        </section>
+        </section>}
       </aside>
     </div>
     <p>The latest recording is kept on this computer. Export it before replacing it. Ghost flights share geographic coordinates and elapsed time.</p>

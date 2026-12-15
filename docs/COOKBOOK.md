@@ -8,7 +8,7 @@ Start over Adelaide in the unpowered JS3. Find a practice thermal, look for a se
 
 *The arrow is your glider. In this example there are 40 practice thermals within 10 km. You can inspect any teal marker without planning a route.*
 
-**Tested setup** · Soaring Lab 0.3.1 development build · X-Plane 12.4.4 · XCSoar 7.46.1 · Windows x64. This guide covers simulator exercises only. The aircraft, lift model and terrain estimates are experimental. Use real flight manuals and instruction for real flying.
+**Tested setup** · Soaring Lab 0.4.0 development build · X-Plane 12.4.4 · XCSoar 7.46.1 · Windows x64. This guide covers simulator exercises only. The aircraft, lift model and terrain estimates are experimental. Use real flight manuals and instruction for real flying.
 
 ## Choose a recipe
 
@@ -32,7 +32,7 @@ Start over Adelaide in the unpowered JS3. Find a practice thermal, look for a se
 
 ## Fly without the desktop
 
-1. With X-Plane closed, unzip **SoaringLab-JS3-0.3.1.zip** into an empty `Aircraft/Soaring Lab` folder. If both JS3s are already installed at this version, skip extraction. Leave the desktop app closed.
+1. With X-Plane closed, unzip **SoaringLab-JS3-0.4.0.zip** into an empty `Aircraft/Soaring Lab` folder. If both JS3s are already installed at this version, skip extraction. Leave the desktop app closed.
 2. Choose **JS3 Rapture 18 m** in X-Plane for an unpowered flight or **JS3 RES** for [electric launch](#launch-the-js3-res). Set the simulator weather normally. The glider needs neither a Web API connection nor a separate XCSoar installation.
 3. With instrument power and avionics on, look at the portrait screen. **Flight** shows airspeed, altitude, total energy, a short ground track, wind and a 90-second history. The lower left button changes to **Systems**. You can also use **Plugins → JS3 flight computer → Flight / Systems**.
 4. For a high airborne start, check the controls before unpausing. If you want neutral glide settings, click the top centre bezel above 75 m AGL. The command sets the flaps, trim and airbrakes once. Your saved controls otherwise stay as you left them.
@@ -58,7 +58,7 @@ Start over Adelaide in the unpowered JS3. Find a practice thermal, look for a se
 
 1. Install X-Plane 12 and the scenery you want to use. For this tutorial, choose the area around Adelaide in South Australia. Start X-Plane once, confirm you can load a normal flight, then close it.
 2. Sign in to GitHub and open [Soaring Lab desktop builds](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml). Pick a successful run on **main**. On the run summary, scroll to **Artifacts**. Choose **desktop-windows-2022**. This is the Windows package even if your PC runs Windows 11. If the artifact has expired, use a newer successful run. [GitHub's download instructions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) show the page.
-3. Extract the downloaded ZIP. Look for `Soaring-Lab-0.3.1-x64-Setup.exe`. The version number can change. The separate `SoaringLab-JS3-0.3.1.zip` contains just the aircraft. Leave it zipped when using the app installer.
+3. Extract the downloaded ZIP. Look for `Soaring-Lab-0.4.0-x64-Setup.exe`. The version number can change. The separate `SoaringLab-JS3-0.4.0.zip` contains just the aircraft. Leave it zipped when using the app installer.
 4. This preview is unsigned. Verify the repository and build you downloaded. If Windows blocks it or you cannot verify the source, stop and use the [local build instructions](packaging.md).
 5. Run Setup, choose the install location for **Soaring Lab**, and finish. Open **Soaring Lab** from the Start menu. X-Plane has its own folder, which you will select in the next exercise. The Windows build includes Python, XCSoar, both gliders and their plugins.
 6. Check the five tabs across the top. **Hangar** manages aircraft. **Flight lab** starts and monitors a flight. **Planner** shows live lift and routes. **Training** reviews your own flights. **Flight replay** plays an offline recording. The book icon opens **Quick start**. Use **Go to Hangar** or the **×** to leave it.
@@ -107,6 +107,18 @@ X-Plane 12/
 ```
 
 **Aircraft only.** With X-Plane closed, extract the standalone aircraft ZIP into an empty `Aircraft/Soaring Lab` folder. Check for the layout above. A second nested `JS3/JS3` directory prevents Flight lab from finding its launch path. The managed installation is easier to update.
+
+## Fly the stock ASK 21
+
+1. On Windows, close X-Plane. If you already have an older Soaring Lab JS3, update it in **Hangar → Install & manage** first. You can skip the JS3 entirely on an ASK-only installation.
+2. Select **Hangar → Global weather** and choose your X-Plane 12 folder. Install the plugin or check that it verifies. It lives in `Resources/plugins/SoaringWeather`. The installer leaves Laminar's aircraft alone.
+3. Start X-Plane. In **Flight lab**, select **ASK 21 · Laminar Research**, **Adelaide** and **Airborne**. Leave native thermals off. Choose **Start flight**. This replaces the current flight and pauses at 2,100 m MSL. For a winch or tow, start from X-Plane's flight configuration instead.
+4. Once the aircraft loads, select **Open XCSoar**. Keep the XCSoar window open. It receives GPS, airspeed, pressure altitude and total energy. Use the separate window or the mirror in Planner. The JS3 also has a cockpit display. Close and reopen XCSoar when switching between aircraft so it loads the correct polar.
+5. In **Soaring weather → Configure**, select **Club day** and **Explore**. For the Adelaide test use 3 kt wind from 270°, 3.6 m/s peak lift, 3,200 m base and 10% gust. Apply to X-Plane. This replaces regional weather. Resume the flight to place the field.
+6. Choose **Practice lift** once gliding, above 75 m AGL and between 18 and 65 m/s true airspeed. The cyan rings indicate practice locations. **Markers** alone supplies no lift. Compare the applied value in Flight lab to the total-energy gauge. Use **Planner → Free flight** for nearby alternatives. Moving thermal locations are shown in Planner and X-Plane, not exported as static XCSoar waypoints.
+7. Choose **Off** to clear the field. Restore your preferred weather in X-Plane. To remove the plugin, close X-Plane and return to **Hangar → Global weather**.
+
+Other aircraft marked as gliders by X-Plane can use the same plugin. Load them in X-Plane, then open XCSoar and select the appropriate polar in their separate profile. Only the ASK 21 and JS3 family have automatic performance presets.
 
 ## Start over Adelaide
 

@@ -43,7 +43,8 @@ export function FlightLab() {
       <span>{live?live.te.toFixed(2):'—'} m/s TE</span>
       {live?.name==='JS3_RES.acf'&&live.mast!==null&&<span>Mast {(100*live.mast).toFixed(0)}%</span>}
     </section>
-    {live?.name.startsWith('JS3')&&<div className="flightbar">
+    {live?.glider&&<div className="flightbar">
+      {live.field==null&&<b>Install Global weather in Hangar, then restart X-Plane.</b>}
       {live.name==='JS3_RES.acf'&&live.mast!==null&&
         <b>{['RES off','Self test','Standby','Extending','Ready','Running','Retracting','Set idle'][live.dcu]} · {live.soc.toFixed(0)}% · {live.kw.toFixed(1)} kW</b>}
       {Object.entries({panel:'Panel view',horizon:'Forward view',master:'RES master',pylon:'Extend / retract'}).map(([k,label],i)=>
@@ -52,14 +53,14 @@ export function FlightLab() {
     <SoaringDay sky={live?.sky} alt={live?.alt} ready={live?.field!=null} busy={busy} run={action}/>
     <div className="columns">
       <section><h3><PlaneTakeoff/>New flight</h3>
-        {select('acf','Aircraft',[['JS3_RES','JS3 RES · Electric'],['JS3','JS3 · Unpowered']])}
+        {select('acf','Aircraft',[['JS3_RES','JS3 RES · Electric'],['JS3','JS3 · Unpowered'],['ASK21','ASK 21 · Laminar Research']])}
         {select('site','Location',[['YPAD','Adelaide · YPAD'],['LIMW','Aosta · LIMW']])}
         {select('start','Start',[['runway','Runway'],['air',setup.site==='YPAD'?'Airborne · 2,100 m':'Airborne · 2,850 m']])}
-        {select('water','Water ballast',(setup.acf==='JS3'?[0,25,50,75,100,125,158]:[0,25,50,55]).map(n=>[String(n),n+' kg']))}
+        {setup.acf!=='ASK21'&&select('water','Water ballast',(setup.acf==='JS3'?[0,25,50,75,100,125,158]:[0,25,50,55]).map(n=>[String(n),n+' kg']))}
         {select('weather','Sky',[['vfr_few_clouds','Few clouds'],['vfr_scattered','Scattered clouds']])}
         {select('thermal','Native thermals',[['0','Off'],['200','200 ft/min'],['400','400 ft/min'],['600','600 ft/min'],['800','800 ft/min']])}
-        <p>Install both variants in Aircraft / Soaring Lab / JS3. Starting a flight replaces the current simulator session.</p>
-        <button className="primary" disabled={busy} onClick={()=>action(async()=>await window.lab.launch(setup)?(setup.start==='air'?'Paused · neutral flaps and trim, spoilers stowed. Resume in X-Plane.':'Flight sent to X-Plane.'):'')}>Start flight</button>
+        <p>{setup.acf==='ASK21'?'Stock ASK 21 · 468 kg. Start airborne for thermal practice. For an aerotow or winch, launch from X-Plane.':'Install the JS3 in Hangar.'} Starting a flight replaces the current simulator session.</p>
+        <button className="primary" disabled={busy} onClick={()=>action(async()=>await window.lab.launch(setup)?(setup.start==='air'?'Paused · neutral trim, spoilers stowed. Resume in X-Plane.':'Flight sent to X-Plane.'):'')}>Start flight</button>
       </section>
       <section>
         <h3><Wind/>Lift display</h3>
@@ -75,7 +76,8 @@ export function FlightLab() {
         {live&&<LiftMap fix={live}/>}
         {!live?.visible&&<p>Markers trace total-energy climb and sink. Open Planner → Free flight for all practice thermals. Native thermal locations are unknown.</p>}
         <p>Soaring weather adds lift, sink and roll cues. Glide above 75 m AGL with the motor off to enable it. Select Off for performance testing.</p>
-        <h3><Code2/>XCSoar development</h3>
+        <h3><Code2/>XCSoar</h3>
+        <p>Load the glider before opening XCSoar. Close and reopen XCSoar when changing aircraft. {live?.name==='ASK21.acf'?'The ASK 21 uses the external XCSoar window or Planner mirror.':live?.glider&&!live.name.startsWith('JS3')?'Select the matching polar in XCSoar.':'The JS3 can also display XCSoar in the cockpit.'}</p>
         <p>Close XCSoar, then select a trusted local build. It receives the same GPS and variometer feed.</p>
         <button className="local" disabled={busy} onClick={()=>action(window.lab.custom)}>Run local build…</button>
       </section>

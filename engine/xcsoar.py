@@ -2,6 +2,7 @@
 import base64
 import datetime as dt
 import http.client
+import hashlib
 import json
 import math
 import os
@@ -17,6 +18,7 @@ from zipfile import BadZipFile, ZipFile
 
 REFS = {
     "acf": "sim/aircraft/view/acf_relative_path",
+    "glider": "sim/aircraft2/metadata/is_glider",
     "lat": "sim/flightmodel/position/latitude",
     "lon": "sim/flightmodel/position/longitude",
     "msl": "sim/flightmodel/position/elevation",
@@ -68,16 +70,41 @@ def read_sim(connection, route):
     return json.loads(response.read())["data"]
 
 
-def js3_loaded(value):
-    path = base64.b64decode(value).split(b"\0")[0].replace(b"\\", b"/")
-    return path.lower().split(b"/")[-1] in (b"js3.acf", b"js3_res.acf")
+def aircraft_key(value, glider=None):
+    path = base64.b64decode(value).split(b"\0")[0].replace(b"\\", b"/").lower()
+    if glider == 0 or not path.endswith(b".acf"):
+        return None
+    name = path.split(b"/")[-1]
+    if name in (b"js3.acf", b"js3_res.acf"):
+        return "JS3"
+    if name == b"ask21.acf":
+        return "ASK21"
+    if glider == 1:
+        return "Glider-" + hashlib.sha256(path).hexdigest()[:16]
+    return None
+
+
+def launch_aircraft():
+    conn = http.client.HTTPConnection("127.0.0.1", 8086, timeout=1)
+    try:
+        keys = ("acf", "glider", "lat", "lon")
+        found = read_sim(conn, "?" + urlencode([("filter[name]", REFS[k]) for k in keys]))
+        ids = {item["name"]:item["id"] for item in found}
+        acf, flag, lat, lon = [read_sim(conn, f"/{ids[REFS[k]]}/value") for k in keys]
+        region = ("AUS_ADELAIDE.xcm" if abs(lat+34.9)<2 and abs(lon-138.5)<2 else
+                  "ALPS.xcm" if abs(lat-45.7)<2 and abs(lon-7.37)<3 else None)
+        return aircraft_key(acf, flag), region
+    except (OSError, ValueError, TypeError, KeyError, http.client.HTTPException):
+        return None, None
+    finally:
+        conn.close()
 
 
 def practice_location():
     """One optional snapshot. Missing training data must never block the GPS feed."""
     connection = http.client.HTTPConnection("127.0.0.1", 8086, timeout=.45)
     try:
-        names = dict(acf=REFS["acf"], **LIFT_REFS)
+        names = dict(acf=REFS["acf"], glider=REFS["glider"], **LIFT_REFS)
         names["field"] = "soaringlab/lift/field"
         names["dynamic"] = "soaringlab/lift/dynamic"
         for i in range(2, 8):
@@ -94,7 +121,7 @@ def practice_location():
 
         if names["dynamic"] in ids and read("dynamic"):
             return None  # A launch-time CUP would go stale as the cores drift.
-        if not js3_loaded(read("acf")) or not visible():
+        if not aircraft_key(read("acf"), read("glider") if REFS["glider"] in ids else None) or not visible():
             return None
         lat, lon = read("latitude"), read("longitude")
         if (math.isfinite(lat) and math.isfinite(lon) and abs(lat) <= 90 and abs(lon) <= 180
@@ -184,7 +211,7 @@ def launch_waypoints(data, old, settings, directory, location):
         settings["WPFileList"] = listing
 
 
-def feed(client, stop):
+def feed(client, stop, expected=None):
     conn = http.client.HTTPConnection("127.0.0.1",8086,timeout=2)
     try:
         available = read_sim(conn, "?" + urlencode([("filter[name]",r) for r in REFS.values()]))
@@ -192,34 +219,53 @@ def feed(client, stop):
         last = None
         while not stop.is_set():
             frame = {k: read_sim(conn, f"/{ids[name]}/value") for k,name in REFS.items()}
-            if js3_loaded(frame["acf"]):
+            actual = aircraft_key(frame["acf"], frame["glider"])
+            if actual and expected and actual != expected:
+                status = "Reopen XCSoar for new glider"
+                last = None
+            elif actual:
                 if frame["utc"] != last:
                     client.sendall(stream(frame))
                     last = frame["utc"]
                 status = "Paused" if frame["paused"] else "Connected"
+                if actual.startswith("Glider-"):
+                    status = "Connected · check polar"
             else:
-                status = "Load JS3"
+                status = "Load a glider"
+                last = None
             report(status)
             stop.wait(.5)
     finally:
         conn.close()
 
 
-def configure(data, port, directory=None, location=None):
+def configure(data, port, directory=None, location=None, aircraft="JS3", region=None):
     (data / "profiles").mkdir(parents=True, exist_ok=True)
-    profile = data / "profiles" / "SoaringLab.prf"
+    known = aircraft in ("JS3", "ASK21")
+    if not known and not re.fullmatch(r"Glider-[0-9a-f]{16}", aircraft):
+        raise ValueError("Invalid glider profile")
+    profile = data / "profiles" / ("SoaringLab.prf" if known else aircraft+".prf")
     settings = dict(DeviceA="LX", PortType="tcp_client", PortEnabled=1, PortIPAddress="127.0.0.1",
                     PortTCPPort=port, PortSyncFromDevice=0, PortSyncToDevice=0,
                     SkyLinesTrackingEnabled=0, LiveTrack24Enabled=0, EnableFlightLogger=0, AutoLogger=2,
-                    EnableNMEALogger=0, HideQuickGuideDialogOnStartup=1,
-                    AircraftReg="N318SL", AircraftType="JS3 Rapture 18m",
-                    PolarName="JS-3 (18m)", PolarInformation="398,158,100,-0.55,130,-0.72,160,-1.12,9.95,57.5")
+                    EnableNMEALogger=0, HideQuickGuideDialogOnStartup=1)
+    # PolarStore.cpp in the bundled XCSoar 7.46.1 source, in XCSoar units.
+    if aircraft == "ASK21":
+        settings.update(AircraftReg="SL-ASK", AircraftType="Schleicher ASK 21",
+                        PolarName="ASK-21", PolarInformation="468,0,74.1,-0.67,101.9,-0.90,166.7,-2.68,17.95,50.0")
+    elif aircraft == "JS3":
+        settings.update(AircraftReg="N318SL", AircraftType="JS3 Rapture 18m",
+                        PolarName="JS-3 (18m)", PolarInformation="398,158,100,-0.55,130,-0.72,160,-1.12,9.95,57.5")
     old = profile.read_text(encoding="utf-8").splitlines() if profile.exists() else []
     # On the cockpit display the bundled release notes obscure the moving map.
     # Leave disclaimer acceptance to the pilot and respect explicit news settings.
     if not any(line.startswith("LastSeenNewsVersion=") for line in old):
         settings['LastSeenNewsVersion']='7.46.1'
-    if (data / "maps" / "ALPS.xcm").is_file() and not any(s.startswith('MapFile="') and len(s)>10 for s in old):
+    prior = next((s.partition("=")[2].strip('"') for s in old if s.startswith('MapFile=')), "")
+    if (region and (data / "maps" / region).is_file() and
+            prior.replace("\\", "/").split("/")[-1] in ("", "ALPS.xcm", "AUS_ADELAIDE.xcm")):
+        settings["MapFile"] = str(data / "maps" / region)
+    elif (data / "maps" / "ALPS.xcm").is_file() and not prior:
         settings["MapFile"] = str(data / "maps" / "ALPS.xcm")
     try:
         launch_waypoints(data, old, settings, directory, location)
@@ -240,7 +286,7 @@ def report(message):
         previous = message
 
 
-def serve(server, stop):
+def serve(server, stop, expected):
     server.settimeout(1)
     while not stop.is_set():
         try:
@@ -253,7 +299,7 @@ def serve(server, stop):
             client.settimeout(1)
             while not stop.is_set():
                 try:
-                    feed(client,stop)
+                    feed(client,stop,expected)
                 except (OSError, ValueError, KeyError, http.client.HTTPException):
                     report("Waiting for X-Plane")
                     if stop.wait(2):
@@ -273,13 +319,15 @@ def start(exe, standalone=False):
     with socket.socket() as server, tempfile.TemporaryDirectory(prefix="sl-lift-", dir=data) as folder:
         server.bind(("127.0.0.1",0))
         server.listen(1)
-        profile = configure(data, server.getsockname()[1], Path(folder), practice_location())
+        aircraft, region = launch_aircraft()
+        aircraft = aircraft or "JS3"
+        profile = configure(data, server.getsockname()[1], Path(folder), practice_location(), aircraft, region)
         if not standalone:
             def listen():
                 sys.stdin.readline()
                 stop.set()
             threading.Thread(target=listen,daemon=True).start()
-        threading.Thread(target=serve,args=(server,stop),daemon=True).start()
+        threading.Thread(target=serve,args=(server,stop,aircraft),daemon=True).start()
         process = subprocess.Popen([str(exe), "-datapath="+str(data), "-profile="+str(profile),
                                     "-fly", "-640x960"],cwd=exe.parent,stdin=subprocess.DEVNULL,
                                    stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)

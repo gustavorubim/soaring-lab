@@ -1,11 +1,13 @@
 # Flying a changing sky
 
-**Soaring Lab 0.3.0 · Windows x64 · X-Plane 12.4.4**
+**Soaring Lab 0.4.0 · Windows x64 · X-Plane 12.4.4**
 [Illustrated exercise](COOKBOOK.md#fly-a-changing-sky) · [Flight tests](../aircraft/flight/benchmark/report.md) · [Open issues](../STATUS.md)
 
 ![Flight lab weather settings](soaring-weather.png)
 
 ## First flight
+
+For the stock ASK 21, follow [the global weather exercise](COOKBOOK.md#fly-the-stock-ask-21). The global plugin checks X-Plane's glider flag. The JS3's local copy defers to the global plugin, so only one instance applies lift. Without the global plugin the JS3 keeps its local weather support.
 
 Update both aircraft in Hangar. In Flight lab load the unpowered JS3 airborne over Adelaide, with zero water. Allow X-Plane to finish loading. Under **Soaring weather → Configure** choose **Club day → Explore → Apply to X-Plane**. Resume the simulator. Open **Planner → Free flight** and look for the first core ahead of you. You can inspect nearby alternatives without setting a route.
 

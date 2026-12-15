@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
-import { applyInstallation, findRoots, inspect } from '../src/main/installation.ts'
+import { applyInstallation, findRoots, inspect, inspectWeather, installWeather } from '../src/main/installation.ts'
 
 async function fixture(t) {
   const dir=await mkdtemp(join(tmpdir(),'sl-hangar-'))
@@ -28,6 +28,32 @@ async function fixture(t) {
   return {root,source,second,manifest,scan,apply}
 }
 
+test('weather works without JS3, verifies files and leaves stock aircraft alone',async t=>{
+  const {root,source,manifest}=await fixture(t)
+  await mkdir(join(root,'Resources','plugins'))
+  const stock=join(root,'Aircraft','ASK21.acf')
+  await writeFile(stock,'unchanged')
+  const folder=join(source,'plugins','SoaringLift')
+  for(const dir of ['win_x64','markers'])await mkdir(join(folder,dir),{recursive:true})
+  for(const p of ['win_x64/SoaringLift.xpl',...['climb','sink','level','practice'].map(n=>'markers/'+n+'.obj')]){
+    await writeFile(join(folder,p),p)
+    manifest.files.push({path:'plugins/SoaringLift/'+p,sha256:createHash('sha256').update(p).digest('hex')})
+  }
+  await installWeather(root,source,manifest)
+  const {target,changed}=await inspectWeather(root,manifest)
+  assert.deepEqual(changed,[])
+  assert.equal(await readFile(join(target,'win_x64','SoaringWeather.xpl'),'utf8'),'win_x64/SoaringLift.xpl')
+  await writeFile(join(target,'markers','level.obj'),'bad')
+  assert.deepEqual((await inspectWeather(root,manifest)).changed,['markers/level.obj'])
+  await installWeather(root,source,manifest)
+  assert.deepEqual((await inspectWeather(root,manifest)).changed,[])
+  await installWeather(root,source,manifest,true)
+  assert.equal((await inspectWeather(root,manifest)).installed,false)
+  assert.equal(await readFile(stock,'utf8'),'unchanged')
+  await mkdir(target)
+  await writeFile(join(target,'.soaring-lab.json'),'{"id":"other"}')
+  await assert.rejects(installWeather(root,source,manifest),/Unrecognized/)
+})
 test('detect multiple roots and install only in the selected simulator',async t=>{
   const {root,source,second,manifest,scan,apply}=await fixture(t)
   assert.deepEqual(await findRoots([root,source,second,root,'']),[root,second])

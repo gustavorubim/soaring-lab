@@ -19,7 +19,7 @@ export interface Asset {
   texture: Uint8Array
 }
 export interface Setup {
-  acf:'JS3'|'JS3_RES'
+  acf:'JS3'|'JS3_RES'|'ASK21'
   site:'YPAD'|'LIMW'
   start:'runway'|'air'
   thermal:number
@@ -37,7 +37,7 @@ export interface API {
   task(points:import('./task').Turn[]):Promise<string>
   versions(action:string,source?:string):Promise<{app:string;repo:string;xc:string;windows:boolean;custom:boolean;latest?:string;newer?:boolean}>
   controls(action:string):Promise<void>
-  status():Promise<{time:number;bank:number;mass:number;sky?:import('./sky').Sky|null;name:string;paused:boolean;ias:number;alt:number;te:number;visible:number|null;active:number|null;mast:number|null;dcu:number;soc:number;kw:number;lat:number;lon:number;track:number;cell:{lat:number;lon:number}|null;cells:import('./task').Geo[];version:number;ceiling:number|null;field:boolean|null}>
+  status():Promise<{glider:boolean;time:number;bank:number;mass:number;sky?:import('./sky').Sky|null;name:string;paused:boolean;ias:number;alt:number;te:number;visible:number|null;active:number|null;mast:number|null;dcu:number;soc:number;kw:number;lat:number;lon:number;track:number;cell:{lat:number;lon:number}|null;cells:import('./task').Geo[];version:number;ceiling:number|null;field:boolean|null}>
   launch(settings:Setup):Promise<boolean>
   assist(mode:number):Promise<void>
   custom():Promise<string>
@@ -46,6 +46,7 @@ export interface API {
   reveal(): Promise<string>
   exportAircraft(): Promise<string>
   manageAircraft(): Promise<string>
+  manageWeather(): Promise<string>
   xcsoar(launch: boolean): Promise<string>
 }
 declare global {

@@ -97,10 +97,10 @@ function Hangar() {
   const [full, setFull] = useState(false)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
-  async function manageAircraft(exportOnly=false) {
+  async function manageAircraft(exportOnly=false,weather=false) {
     setBusy(true)
     try {
-      const result = exportOnly ? await window.lab.exportAircraft() : await window.lab.manageAircraft()
+      const result = weather ? await window.lab.manageWeather() : exportOnly ? await window.lab.exportAircraft() : await window.lab.manageAircraft()
       if (result) setNote((exportOnly ? 'Aircraft copied to ' : '') + result)
     } catch (err) {
       setNote(String(err))
@@ -168,6 +168,7 @@ function Hangar() {
             {busy ? 'Checking aircraft…' : 'Install & manage'}
           </button>
           <div className="fileActions">
+            <button disabled={busy} onClick={()=>manageAircraft(false,true)}>Global weather</button>
             <button disabled={busy} onClick={()=>manageAircraft(true)}>Export copy</button>
             <button onClick={async () => setNote(await window.lab.reveal())}>
               <FolderOpen /> Files
@@ -329,7 +330,8 @@ function App() {
               <X />
             </button>
             <div className="kicker">QUICK START</div>
-            <h2>Fly the JS3 in X-Plane 12</h2>
+            <h2>Fly a glider in X-Plane 12</h2>
+            <p><b>Stock ASK 21 and other gliders on Windows.</b> Close X-Plane and select Global weather in Hangar. Load a glider, then open XCSoar from the toolbar. In Flight lab apply a soaring day and select Practice lift in a glide. View the field in Planner → Free flight.</p>
             <p>
               <b>1. Install both variants.</b> Close X-Plane. Choose Install &amp; manage in Hangar,
               select your X-Plane 12 folder and confirm. Use the same button to verify or restore an installation.
@@ -346,7 +348,7 @@ function App() {
               behind X-Plane. Use that window to control the cockpit display. Minimized windows cannot be
               displayed. Choose terrain files in XCSoar for your region.
             </p>
-            <p>Choose Training to record or review your JS3 flight. Flight replay contains a separate ASK 21 example.</p>
+            <p>Choose Training to record or review a glider flight. Flight replay contains a separate ASK 21 example.</p>
             <button
               className="primary"
               onClick={() => {

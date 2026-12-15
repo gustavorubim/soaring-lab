@@ -20,7 +20,7 @@ async function resolveRefs(): Promise<(number|undefined)[]> {
   const mast=await find(refs.slice(7)).catch(()=>[undefined])
   const geo=await find(['sim/flightmodel/position/latitude','sim/flightmodel/position/longitude','sim/flightmodel/position/hpath'])
   const cell=await find(['soaringlab/lift/placed','soaringlab/lift/latitude','soaringlab/lift/longitude']).catch(()=>[undefined])
-  return [...core,...lift,...mast, ...Array(4-mast.length).fill(undefined),...geo,...cell,...await find(['sim/time/total_flight_time_sec','sim/flightmodel/position/phi','sim/flightmodel/weight/m_total'])]
+  return [...core,...lift,...mast, ...Array(4-mast.length).fill(undefined),...geo,...cell,...await find(['sim/time/total_flight_time_sec','sim/flightmodel/position/phi','sim/flightmodel/weight/m_total','sim/aircraft2/metadata/is_glider'])]
 }
 export async function weather(){
   const names=['aircraft/wind_now_speed_msc','aircraft/wind_now_direction_degt',
@@ -34,9 +34,11 @@ export async function weather(){
 }
 export async function status(){
   const ids=await resolveRefs()
-  const [acf,paused,kt,alt,te,visible,active,mast,dcu,soc,kw,lat,lon,track,placed,cellLat,cellLon,time,bank,mass]=await Promise.all(ids.map(id=>id===undefined?null:query('datarefs/'+id+'/value')))
+  const [acf,paused,kt,alt,te,shown,applied,mast,dcu,soc,kw,lat,lon,track,placed,cellLat,cellLon,time,bank,mass,flag]=await Promise.all(ids.map(id=>id===undefined?null:query('datarefs/'+id+'/value')))
+  const glider=flag===1
+  const visible=glider?shown:null,active=glider?applied:null
   if(!acf)throw Error('No aircraft loaded')
-  const name=Buffer.from(acf,'base64').toString().split('\\0')[0].replaceAll('\\','/').split('/').pop()!
+  const name=Buffer.from(acf,'base64').toString().split('\0')[0].replaceAll('\\','/').split('/').pop()!
   const cell=placed&&visible?{lat:cellLat,lon:cellLon}:null
   const cells=cell?[cell]:[]
   const field=visible==null?null:await trainingField().catch(()=>null)
@@ -56,7 +58,7 @@ export async function status(){
   }
   const sky=visible && field?.enabled?await readSky().catch(()=>null):null
   if(sky?.dynamic)ceiling=sky.base
-  return {sky,time,bank,mass,name,paused:!!paused,ias:kt*1.852,alt,te:te*.00508,visible,active,mast,dcu,soc,kw,lat,lon,track,cell,cells,version,ceiling,field:field?.enabled??null}
+  return {glider,sky,time,bank,mass,name,paused:!!paused,ias:kt*1.852,alt,te:te*.00508,visible,active,mast,dcu,soc,kw,lat,lon,track,cell,cells,version,ceiling,field:field?.enabled??null}
 }
 async function trainingField(){
   const [item]=await query('datarefs?filter%5Bname%5D=soaringlab/lift/field')
@@ -66,14 +68,14 @@ async function trainingField(){
 }
 export async function placeField(){
   const field=await trainingField()
-  if(!field)throw Error('Update the JS3 from Hangar first.')
+  if(!field)throw Error('Install Global weather in Hangar first.')
   await assist(0)
   await query(field.path,'PATCH',1)
   await assist(1)
 }
 export async function controls(action:string){
   const live=await status()
-  if(!/^JS3(_RES)?\.acf$/i.test(live.name))throw Error('Load a JS3 first.')
+  if(!live.glider)throw Error('Load a glider first.')
   const panel=action==='panel'||action==='horizon'
   if(!panel && (!['master','pylon'].includes(action)||live.name!=='JS3_RES.acf'))throw Error('JS3 RES required.')
   const command=panel?'sim/view/3d_cockpit_cmnd_look':'soaringlab/res/'+action
@@ -89,7 +91,8 @@ export async function controls(action:string){
 export async function assist(mode: number){
   if(![0,1,2].includes(mode))throw Error('Invalid lift mode')
   const ids=await resolveRefs()
-  if(ids[5]===undefined||ids[6]===undefined)throw Error('Load a JS3 with SoaringLift installed.')
+  if(ids[5]===undefined||ids[6]===undefined)throw Error('Install Global weather in Hangar.')
+  if(mode && (ids[20]===undefined || await query('datarefs/'+ids[20]+'/value')!==1))throw Error('Load a glider first.')
   const set=(i:number,n:number)=>query('datarefs/'+ids[i]+'/value','PATCH',n)
   await set(6,0)
   await set(5,Number(mode>0))
@@ -100,7 +103,7 @@ async function paths(prefix:string,keys:string[]){
   const found:{id:number;name:string}[]=await query('datarefs?'+new URLSearchParams(keys.map(k=>['filter[name]',prefix+k])))
   return Object.fromEntries(keys.map(k=>{
     const entry=found.find(r=>r.name===prefix+k)
-    if(!entry)throw Error('Missing '+k+'. Update both JS3s from Hangar.')
+    if(!entry)throw Error('Missing '+k+'. Check the weather plugin in Hangar.')
     return [k,'datarefs/'+entry.id+'/value']
   }))
 }
@@ -117,7 +120,7 @@ export async function setDay(d:Day|null){
   changing=true
   try{
     const live=await status()
-    if(!/^JS3(_RES)?\.acf$/i.test(live.name)||live.field==null)throw Error('Load a Soaring Lab JS3 first.')
+    if(!live.glider||live.field==null)throw Error('Load a glider with Global weather or the Soaring Lab JS3.')
     const keys=await skyPaths()
     await assist(0)
     await query(keys.dynamic,'PATCH',0)
@@ -155,23 +158,26 @@ export async function changeHints(n:number){
 }
 export async function launch(s: Setup){
   const water=s.water??0
-  if(!Number.isInteger(water)||water<0||water>(s.acf==='JS3'?158:55))throw Error('Invalid ballast mass')
+  const ask=s.acf==='ASK21'
+  if(!Number.isInteger(water)||water<0||water>(ask?0:s.acf==='JS3'?158:55))throw Error('Invalid ballast mass')
   if(!['runway','air'].includes(s.start)||!['vfr_few_clouds','vfr_scattered'].includes(s.weather)
-    ||!['JS3','JS3_RES'].includes(s.acf)||!Number.isInteger(s.thermal)||s.thermal<0||s.thermal>800
+    ||!['JS3','JS3_RES','ASK21'].includes(s.acf)||!Number.isInteger(s.thermal)||s.thermal<0||s.thermal>800
     ||!['YPAD','LIMW'].includes(s.site)) throw Error('Unsupported flight setup')
   const adelaide=s.site==='YPAD'
   // Keep the initial lift coefficient similar across wing loadings.
-  const airspeed=34*Math.sqrt(((s.acf==='JS3'?398:480)+water)/398)
+  // Stock ASK 21 starts empty when payload is omitted from a REST flight.
+  // Reuse the measured 468 kg neutral-trim start in scripts/test-flight.mjs.
+  const airspeed=ask?39.1:34*Math.sqrt(((s.acf==='JS3'?398:480)+water)/398)
   const start=s.start==='runway'?{runway_start:{airport_id:s.site,runway:adelaide?'23':'09'}}:
     {lle_air_start:{latitude:adelaide?-34.6:45.738,longitude:adelaide?138.8:7.37,
-       elevation_in_meters:adelaide?2100:2850,heading_true:98,speed_in_meters_per_second:airspeed,pitch_in_degrees:1.5}}
-  const path='Aircraft/Soaring Lab/JS3/'+s.acf+'.acf'
+       elevation_in_meters:adelaide?2100:2850,heading_true:98,speed_in_meters_per_second:airspeed,pitch_in_degrees:ask?-.9:1.5}}
+  const path=ask?'Aircraft/Laminar Research/Schleicher ASK 21/ASK21.acf':'Aircraft/Soaring Lab/JS3/'+s.acf+'.acf'
   await query('flight','POST',{...start,aircraft:{path},
     time_enum:'day',engine_status:{all_engines:{running:s.acf==='JS3_RES'}},
-    weight:{payload_weight_in_kilograms:[80,water/2,water/2,0,0,0,0,0,0],fueltank_weight_in_kilograms:Array(9).fill(0),jettisonable_weight_in_kilograms:0},
+    weight:{payload_weight_in_kilograms:[ask?107.394:80,water/2,water/2,0,0,0,0,0,0],fueltank_weight_in_kilograms:Array(9).fill(0),jettisonable_weight_in_kilograms:0},
     weather:{definition:s.weather,vertical_speed_in_thermal_in_feet_per_minute:s.thermal,wave_height_in_meters:0,
       wave_direction_in_degrees:0,terrain_state:'dry',variation_across_region_percentage:0,evolution_over_time_enum:'static'}})
-  if(s.start==='air')await prepareGlide(path)
+  if(s.start==='air')await prepareGlide(path,ask)
   if(water){
     const ids=await paths('sim/',['flightmodel/weight/m_stations','flightmodel2/misc/cg_offset_z'])
     const weights=await query(ids['flightmodel/weight/m_stations'])
@@ -192,9 +198,9 @@ async function startCommand(name:string){
   if(!result.ok)throw Error('Pause the flight and check flaps and spoilers.')
 }
 
-async function prepareGlide(path:string){
+async function prepareGlide(path:string,ask:boolean){
   await startCommand('operation/pause_on')
-  const desired={speedbrake_ratio:0,flap_handle_request_ratio:.4,elevator_trim:0}
+  const desired={speedbrake_ratio:0,...(!ask&&{flap_handle_request_ratio:.4}),elevator_trim:0}
   const control=await paths('sim/cockpit2/controls/',Object.keys(desired))
   const ids=await paths('sim/',['aircraft/view/acf_relative_path','time/paused'])
   const loaded=async()=>Buffer.from(await query(ids['aircraft/view/acf_relative_path']),'base64')
@@ -217,7 +223,7 @@ async function prepareGlide(path:string){
     for(const [key,value] of Object.entries(desired)){
       const current=await query(control[key])
       if(!Number.isFinite(current)||Math.abs(current-value)>.01)
-        throw Error('Check flap position 3, stowed spoilers and neutral trim before resuming.')
+        throw Error(ask?'Check stowed spoilers and neutral trim before resuming.':'Check flap position 3, stowed spoilers and neutral trim before resuming.')
     }
     return
   }

@@ -1,4 +1,5 @@
-// Aircraft-local training display for the Soaring Lab JS3 and JS3 RES.
+// One build, two installation scopes. A simulator-wide instance owns the
+// field when installed. The JS3 copy remains usable on a standalone install.
 #include "cell.h"
 #include "region.h"
 #include "atmosphere.h"
@@ -16,6 +17,10 @@
 
 namespace {
 using Ref = XPLMDataRef;
+constexpr auto globalId="com.soaringlab.weather";
+bool globalScope=false,delegated=false;
+Ref glider=nullptr,engines=nullptr;
+int engineCount=0;
 struct Inputs {
     Ref px, py, pz, track, heading, groundSpeed, airspeed, kg, altitude, ground;
     Ref replay, paused, seconds, te, force, power, roll, bank;
@@ -233,9 +238,16 @@ const char* relativePath(char* p) {
 }
 
 bool ownAircraft() {
+    if(globalScope){
+        if(!glider || !engines || XPLMGetDatai(glider)!=1)return false;
+        engineCount=XPLMGetDatai(engines);
+        pureGlider=engineCount==0;
+        return engineCount>=0 && engineCount<=16;
+    }
     char file[512]{}, path[2048]{};
     XPLMGetNthAircraftModel(0,file,path);
     pureGlider=!_stricmp(file,"JS3.acf");
+    engineCount=pureGlider?0:1;
     if (!pureGlider && _stricmp(file,"JS3_RES.acf")) return false;
     auto name=relativePath(path);
     auto end=std::strrchr(path,'/');
@@ -288,11 +300,13 @@ bool load() {
     const auto root=folder.find_last_of("/\\");
     if (root==std::string::npos) return false;
     folder.resize(root+1);
+    if(!globalScope){
     auto aircraft=folder.find_last_of("/\\",folder.size()-2);
     if (aircraft==std::string::npos || aircraft<2) return false;
     aircraft=folder.find_last_of("/\\",aircraft-1);
     if (aircraft==std::string::npos) return false;
     directory=folder.substr(0,aircraft+1);
+    }
     for(size_t i=0;i<symbols.size();i++) {
         auto pathObj=folder+"markers/"+names[i]+".obj";
         symbols[i]=XPLMLoadObject(pathObj.c_str());
@@ -306,7 +320,7 @@ bool load() {
 
 int readSwitch(void* context) { return *static_cast<bool*>(context); }
 void writeSwitch(void* context,int value) {
-    if (!enabled) return;
+    if (!enabled || (value && globalScope && !ownAircraft())) return;
     if (context==&field) {
         if (!visible) field=value==1;
     } else if (context==&visible) {
@@ -515,8 +529,12 @@ float tick(float,float,int,void*) {
     if(version && !refresh(pos)){clear();return -1;}
     const bool airborne=XPLMGetDatai(data.ground)==0;
     const auto tas=XPLMGetDataf(data.airspeed);
-    float watts=0;
-    const bool powerKnown=pureGlider || (data.power && XPLMGetDatavf(data.power,&watts,0,1)==1 && std::isfinite(watts));
+    float watts=0,outputs[16]{};
+    bool powerKnown=pureGlider || (data.power && XPLMGetDatavf(data.power,outputs,0,engineCount)==engineCount);
+    for(int i=0;i<engineCount && powerKnown;++i){
+        powerKnown=std::isfinite(outputs[i]);
+        watts+=std::max(0.f,outputs[i]);
+    }
     if (showHints() && airborne && now-lastSample>=.7f) {
         lastSample=now;
         const auto te=XPLMGetDataf(data.te)*.00508f;
@@ -614,10 +632,26 @@ void stop() {
 } // namespace
 
 PLUGIN_API int XPluginStart(char* name,char* signature,char* desc) {
-    strcpy_s(name,256,"SoaringLift");
-    strcpy_s(signature,256,"com.soaringlab.js3.lift");
-    strcpy_s(desc,256,"JS3 measured energy trail and optional practice updraft.");
     XPLMEnableFeature("XPLM_USE_NATIVE_PATHS",1);
+    char file[2048]{},root[2048]{};
+    XPLMGetSystemPath(root);
+    simulator.clear();
+    simulator=relativePath(root);
+    if(!simulator.empty() && simulator.back()!='/')simulator+='/';
+    XPLMGetPluginInfo(XPLMGetMyID(),nullptr,file,nullptr,nullptr);
+    const std::string own=relativePath(file);
+    globalScope=own.starts_with("Resources/plugins/");
+    strcpy_s(name,256,globalScope?"Soaring Lab Weather":"SoaringLift");
+    strcpy_s(signature,256,globalScope?globalId:"com.soaringlab.js3.lift");
+    strcpy_s(desc,256,"Glider weather, energy trail and optional practice lift.");
+    delegated=!globalScope && XPLMFindPluginBySignature(globalId)!=XPLM_NO_PLUGIN_ID;
+    if(delegated){
+        XPLMDebugString("SoaringLift: using global Soaring Lab Weather.\n");
+        return 1;
+    }
+    glider=XPLMFindDataRef("sim/aircraft2/metadata/is_glider");
+    engines=XPLMFindDataRef("sim/aircraft/engine/acf_num_engines");
+    if(globalScope && (!glider || !engines))return 0;
     if (!data.init()) return 0;
     for(auto& s:settings){
         const auto path=std::string("soaringlab/lift/")+s.name;
@@ -646,7 +680,7 @@ PLUGIN_API int XPluginStart(char* name,char* signature,char* desc) {
     indicationRef=XPLMRegisterDataAccessor("soaringlab/lift/indication",xplmType_Int,0,
         readIndication,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,
         nullptr,nullptr,nullptr,nullptr,&indication,nullptr);
-    toggleCmd=XPLMCreateCommand("soaringlab/lift/toggle","JS3 toggle practice lift or markers");
+    toggleCmd=XPLMCreateCommand("soaringlab/lift/toggle","Soaring Lab - toggle practice lift or markers");
     activeRef=registerSwitch("soaringlab/lift/active",active);
     placedRef=XPLMRegisterDataAccessor("soaringlab/lift/placed",xplmType_Int,0,
         readSwitch,nullptr,nullptr,nullptr,nullptr,nullptr,
@@ -670,6 +704,7 @@ PLUGIN_API int XPluginStart(char* name,char* signature,char* desc) {
     return 1;
 }
 PLUGIN_API int XPluginEnable() {
+    if(delegated)return 1;
     if (enabled) return 1;
     try {
         if (!load()) {unload(); return 0;}
@@ -681,12 +716,17 @@ PLUGIN_API int XPluginEnable() {
     enabled=true;
     return 1;
 }
-PLUGIN_API void XPluginDisable() {stop();}
+PLUGIN_API void XPluginDisable() {if(!delegated)stop();}
 PLUGIN_API void XPluginStop() {
+    if(delegated)return;
     stop();
     unregisterRefs();
 }
 PLUGIN_API void XPluginReceiveMessage(XPLMPluginID from,int msg,void* index) {
-    if (from==XPLM_PLUGIN_XPLANE && ((!index && (msg==XPLM_MSG_PLANE_UNLOADED ||
-        msg==XPLM_MSG_PLANE_LOADED)) || msg==XPLM_MSG_PLANE_CRASHED)) clear();
+    if (!delegated && from==XPLM_PLUGIN_XPLANE && ((!index && (msg==XPLM_MSG_PLANE_UNLOADED ||
+        msg==XPLM_MSG_PLANE_LOADED)) || msg==XPLM_MSG_PLANE_CRASHED)){
+        clear();
+        dynamicSky=hints=0;
+        audioPending=msg==XPLM_MSG_PLANE_LOADED;
+    }
 }

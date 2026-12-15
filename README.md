@@ -2,6 +2,8 @@
 
 **Fly the 18 m JS3 in X-Plane 12.** Launch under electric power, stow the propeller and follow the lift with XCSoar in the cockpit.
 
+**Already flying the stock ASK 21?** [Install Global weather](docs/COOKBOOK.md#fly-the-stock-ask-21) to use the same practice sky, regional planner and live XCSoar feed with X-Plane gliders on Windows. The ASK 21 uses XCSoar in a separate window or the Planner mirror.
+
 **[Open the illustrated cookbook](docs/COOKBOOK.md)** · [Install both gliders](docs/COOKBOOK.md#install-and-verify-both-gliders) · [Try free flight](docs/COOKBOOK.md#find-lift-in-free-flight) · [Build a task](docs/COOKBOOK.md#build-a-task) · [Learn XCSoar](docs/COOKBOOK.md#connect-xcsoar) · [Troubleshoot](docs/COOKBOOK.md#verification-and-troubleshooting)
 
 [![JS3 RES climbing away from Adelaide with the electric motor extended in X-Plane 12](docs/preview/JS3-RES-launch.webp)](docs/JS3-RES-launch.png)
@@ -64,14 +66,14 @@ Select **Preview** to vary wind direction, speed and stability on the map withou
 
 ## Start here
 
-1. Download the `desktop-windows-2022` artifact from a successful [desktop workflow](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml) while signed in to GitHub, or [build locally](docs/packaging.md). Extract and run `Soaring-Lab-0.3.1-x64-Setup.exe`. This unsigned build includes Electron, Python, XCSoar, both aircraft and the Windows aircraft plugins.
+1. Download the `desktop-windows-2022` artifact from a successful [desktop workflow](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml) while signed in to GitHub, or [build locally](docs/packaging.md). Extract and run `Soaring-Lab-0.4.0-x64-Setup.exe`. This unsigned build includes Electron, Python, XCSoar, both aircraft and the Windows aircraft plugins.
 2. Close X-Plane. In **Hangar → Install & manage**, choose the X-Plane 12 root folder and confirm **Install**. Both aircraft go in `Aircraft/Soaring Lab/JS3`. Opening the same menu again verifies the files.
 3. Start X-Plane and open **Flight lab**. Choose Adelaide, few clouds, thermals off and a runway for the RES or an airborne start for the pure glider. Confirm the flight replacement. Aosta requires local scenery. The connection uses X-Plane's local Web API v3 on port 8086.
 4. Choose **Panel view** for a closer look at the instruments. **Forward view** restores the normal view. The [flight guide](aircraft/flight/README.md) lists the available flap, wheel, trim, speedbrake and release controls. Hardware assignments remain yours.
 
 ### Keep your paint and preferences
 
-For a Windows aircraft-only installation, extract `SoaringLab-JS3-0.3.1.zip` into an empty `Aircraft/Soaring Lab` folder. The aircraft can fly without the desktop app. The centre display has live flight and systems pages. Use **Plugins → JS3 flight computer** to open the bundled XCSoar or record a flight. [Standalone instructions](docs/COOKBOOK.md#fly-without-the-desktop).
+For a Windows aircraft-only installation, extract `SoaringLab-JS3-0.4.0.zip` into an empty `Aircraft/Soaring Lab` folder. The aircraft can fly without the desktop app. The centre display has live flight and systems pages. Use **Plugins → JS3 flight computer** to open the bundled XCSoar or record a flight. [Standalone instructions](docs/COOKBOOK.md#fly-without-the-desktop).
 
 [**Review your own flight**](docs/COOKBOOK.md#record-and-compare-flights) in Training. Import a cockpit CSV, replay your circles, compare two tracks and explore how the MacCready setting changes cruise speed.
 

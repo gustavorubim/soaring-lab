@@ -7,10 +7,31 @@ from unittest.mock import patch
 from pathlib import Path
 from zipfile import ZipFile
 from engine.xcsoar import (REFS, LIFT_REFS, configure, coordinate, sentence, stream,
-                           practice_location, thermal_cup)
+                           practice_location, thermal_cup, aircraft_key)
 
 
 class Devices(unittest.TestCase):
+    def test_aircraft_profile_and_map(self):
+        ask = base64.b64encode(b"Laminar Research/Schleicher ASK 21/ASK21.acf\0")
+        self.assertEqual(aircraft_key(ask, 1), "ASK21")
+        self.assertIsNone(aircraft_key(ask, 0))
+        other = aircraft_key(base64.b64encode(b"Other.acf"), 1)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root/"maps").mkdir()
+            for mapname in ("ALPS.xcm", "AUS_ADELAIDE.xcm"):
+                (root/"maps"/mapname).touch()
+            profile = configure(root, 1234, aircraft="ASK21", region="AUS_ADELAIDE.xcm")
+            self.assertIn('PolarName="ASK-21"',profile.read_text())
+            self.assertIn("AUS_ADELAIDE.xcm",profile.read_text())
+            configure(root, 4567, aircraft="JS3", region="ALPS.xcm")
+            self.assertIn('PolarName="JS-3 (18m)"',profile.read_text())
+            self.assertNotIn("ASK-21",profile.read_text())
+            self.assertIn("ALPS.xcm",profile.read_text())
+            separate=configure(root,1234,aircraft=other)
+            self.assertNotEqual(separate,profile)
+            self.assertNotIn("PolarName",separate.read_text())
+
     def test_location_and_checksum(self):
         self.assertEqual(coordinate(-34.6, 2),"3436.00000")
         self.assertEqual(coordinate(7.37, 3),"00722.20000")

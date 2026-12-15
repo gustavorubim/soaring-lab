@@ -1,7 +1,7 @@
 import { app, dialog, ipcMain, shell } from 'electron'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { applyInstallation, findRoots, inspect } from './installation'
+import { applyInstallation, findRoots, inspect, inspectWeather, installWeather } from './installation'
 
 async function chooseRoot() {
   const home=app.getPath('home')
@@ -63,6 +63,28 @@ async function manage(root:string) {
 }
 export function registerHangar(root:string){
   let busy=false
+  ipcMain.handle('manage-weather',async()=>{
+    if(busy)throw Error('An installation is already open.')
+    busy=true
+    try{
+      const selected=await chooseRoot()
+      if(!selected)return ''
+      const manifest=JSON.parse(await readFile(app.isPackaged?join(root,'aircraft','manifest.json'):join(root,'build','aircraft.json'),'utf8'))
+      const {installed,target,changed,incompatible}=await inspectWeather(selected.path,manifest)
+      const buttons=['Cancel']
+      if(!incompatible&&(!installed||changed.length))buttons.push(installed?'Update':'Install')
+      if(installed)buttons.push('Remove')
+      const choice=await dialog.showMessageBox({message:installed&&!changed.length?'Global weather verified':'Global glider weather',
+        detail:target+'\n\n'+(incompatible?'Update your JS3 first using Install & manage. ':'')+
+          'Close X-Plane before changing the plugin. Supports the stock ASK 21 and aircraft flagged as gliders. Existing plugin files are backed up.',
+        buttons,defaultId:0,cancelId:0})
+      if(!choice.response)return ''
+      if(await fetch('http://127.0.0.1:8086/api/v3/datarefs?limit=1',{signal:AbortSignal.timeout(1800),redirect:'error'}).then(()=>true,()=>false))
+        throw Error('Close X-Plane before changing the plugin.')
+      await writeFile(selected.last,selected.path)
+      return await installWeather(selected.path,join(root,'aircraft','JS3'),manifest,buttons[choice.response]==='Remove')
+    }finally{busy=false}
+  })
   ipcMain.handle('manage-aircraft',async()=>{
     if(busy)throw Error('An installation is already open.')
     busy=true
