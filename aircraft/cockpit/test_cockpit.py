@@ -28,7 +28,7 @@ class Cockpit(unittest.TestCase):
             with (OBJECTS/name).open("rb") as f:
                 header = f.read(26)
                 self.assertEqual(struct.unpack(">IIBB", header[16:]),
-                                 (2048, 4096, 8, 6 if kind == "TEXTURE_NORMAL" else 2))
+                                 (4096, 4096, 8, 6 if kind == "TEXTURE_NORMAL" else 2))
 
     def test_portrait_screen(self):
         root = OBJECTS.parent
@@ -54,8 +54,10 @@ class Cockpit(unittest.TestCase):
             self.assertIn(directive,rows)
         points = [tuple(map(float,s.split()[1:])) for s in rows if s.startswith("VT ")]
         indices = [int(v) for s in rows if s.startswith("IDX") for v in s.split()[1:]]
-        self.assertEqual(len(points),4*241+12)
-        self.assertEqual(len(indices),4*48*9*3+18)
+        self.assertEqual(len(points),4*241+16)
+        self.assertEqual(len(indices),4*48*9*3+24)
+        self.assertAlmostEqual(math.dist(points[-4][:3],points[-3][:3]),.120,places=6)
+        self.assertAlmostEqual(math.dist(points[-3][:3],points[-2][:3]),.180,places=6)
         for i in range(0,len(indices),3):
             p,q,r=(points[j] for j in indices[i:i+3])
             self.assertLess((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]),0)
@@ -87,6 +89,16 @@ class Cockpit(unittest.TestCase):
         self.assertFalse(used-refs)
         self.assertGreaterEqual(len(used), 14)
 
+    def test_master_hardware(self):
+        rotations=[list(map(float,r[1:8])) for r in self.rows
+                   if r[0]=='ANIM_rotate' and r[-1]=='soaringlab/res/master_on']
+        self.assertCountEqual(rotations,[[1,0,0,25,-25,0,1],[1,0,0,0,-102,0,1]])
+        for file in ('JS3_RES_cockpit.obj','JS3_cockpit.obj'):
+            panel=(OBJECTS.parent/file).read_text('ascii')
+            self.assertEqual(panel.count('ATTR_manip_command hand soaringlab/res/master '),
+                             int(file=='JS3_RES_cockpit.obj'))
+            self.assertIn('ATTR_manip_command hand sim/systems/avionics_toggle ',panel)
+
     def test_clockwise_mesh(self):
         vertices,indices = [],[]
         cursor = depth = 0
@@ -107,6 +119,7 @@ class Cockpit(unittest.TestCase):
                 depth-=1
                 self.assertGreaterEqual(depth,0)
         self.assertEqual(depth,0)
+        self.assertLessEqual(len(vertices),65535)
         self.assertEqual(cursor,len(indices))
         for i in range(0,len(indices),3):
             a,b,c = (vertices[k] for k in indices[i:i+3])

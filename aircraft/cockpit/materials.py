@@ -1,4 +1,4 @@
-"""2048 × 4096 PBR atlas. Pattern generation and dial graduations are in physical units."""
+"""4096² PBR atlas. The full lower half belongs to the instrument panel."""
 from math import cos, sin, radians
 from pathlib import Path
 from functools import lru_cache
@@ -6,7 +6,7 @@ import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-SIZE = 2048
+SIZE = 4096
 HEIGHT = 4096
 OUT = Path(__file__).resolve().parents[1] / "JS3" / "objects"
 GOLD, ACCENT, ICE, SILVER = "#ffbd45", "#ff5429", "#f7fafc", "#aec6d6"
@@ -24,7 +24,10 @@ def font(size, face="arialbd"):
 
 
 def stamp(name, x, y, img, gloss=64, metallic=0, grain=None, glow=None):
+    if y>=3072:  # pedestal and radio group, now above the full-width fascia
+        x,y=x+2048,y-2048
     w, h = img.size
+    assert x+w<=SIZE and y+h<=HEIGHT,(name,x,y,w,h)
     nm = np.zeros((h, w, 4), np.uint8)
     nm[..., :] = (128, 128, 0, 0)
     nm[...,2] = np.clip(metallic,0,255)
@@ -73,14 +76,14 @@ def finishes():
     high=fleck(1)
     worn=.65*fleck(55)+.35*fleck(8)
     for name,color,gloss,mat,metal in [
-        ("leather",[35,49,62],92,grain*11,0),
-        ("cloth",[70,82,95],76,grain*6+2*np.sin(x*2.1)*np.cos(y*1.9),0),
-        ("sill",[114,137,161],139,high*.99+.66*fleck(6),0),
-        ("pad",[45,49,56],71,high*1.21+grain*3.8,0),
+        ("leather",[33,38,44],106,grain*14,0),
+        ("cloth",[63,69,75],67,grain*6+2*np.sin(x*2.1)*np.cos(y*1.9),0),
+        ("sill",[128,133,140],119,high*.99+.66*fleck(6),0),
+        ("pad",[36,39,44],82,high*1.21+grain*6.8,0),
         ("belt",[40,48,58],57,2*high+6*np.sin(y*1.87)*np.cos(x*1.28)+2*np.sin(x*.44),0),
         ("rubber",[31,34,39],69,high*2.33+3.3*fleck(4),0),
         ("metal",[177,186,193],198,high*1.6+rng.normal(0,4.9,(512,1)),228),
-        ("cowl",[28,32,36],51,high*3.22+fleck(3),0),
+        ("cowl",[25,27,30],66,high*2.2+grain*5.6,0),
         ("grip_blue",[19,98,157],108,grain*12+high*1.83,0),
         ("grip_dark",[39,46,53],98,grain*13+high*1.74,0)
     ]:
@@ -138,14 +141,76 @@ def dial(kind, slot, title, unit, marks, labels, angle, major, arcs=()):
     stamp(kind, col*512, row*512, img, 36, glow=img.point(lambda a: max(0, (a - 58)*.50)))
 
 
+def precision_dial(kind,left):
+    """Recessed dial, thin printed scales and unlit central movement."""
+    y,x=np.mgrid[-512:512,-512:512].astype('float32')
+    radius=np.hypot(x,y)
+    noise=rng.normal(0,1.6,x.shape)
+    ambient=1-.58*np.exp(-np.maximum(0,477-radius)/36)
+    ambient*=1-.52*np.exp(-(radius/93)**2)
+    img=Image.fromarray(np.uint8(np.clip(ambient[...,None]*[30,35,39]+noise[...,None],0,255)))
+    d=ImageDraw.Draw(img)
+    def xy(angle,r):
+        return 512+r*sin(radians(angle)),512-r*cos(radians(angle))
+    def arc(r,a,b,color,thickness):
+        d.arc((512-r,512-r,512+r,512+r),a-90,b-90,color,thickness)
+    def marking(x,y,label,size,fill='#ecede5'):
+        d.text((x,y),label,fill,font(size,'arialnb'),'mm')
+    scale=kind=='ias'
+    for i in range(61 if scale else 100):
+        deg=i*5-150 if scale else i*3.6
+        major=i%(6 if scale else 10)==0
+        half=i%(3 if scale else 5)==0
+        d.line((xy(deg,451),xy(deg,379 if major else 394 if half else 417)),
+               '#f9f8ed' if major else '#ccd3d3',width=11 if major else 7 if half else 4)
+        if major:marking(*xy(deg,318),str(i*5 if scale else i//10),68 if scale else 82)
+    if scale:
+        arc(477,-80,0,'#65aa89',19)
+        arc(477,0,90,'#e4b651',19)
+        marking(512,305,'AIRSPEED',38)
+        marking(512,367,'km/h',54)
+        marking(512,714,'IAS',47,'#cdd3d0')
+    else:
+        marking(512,317,'ALTITUDE',42)
+        marking(512,370,'m',48)
+        marking(512,693,'× 100',45,'#ccd2d3')
+    arc(487,-180,180,'#0a0d11',6)
+    stamp(kind,left,0,img,38,0,noise*.4,img.point(lambda a:max(0,(a-62)*.37)))
+
+
+def hardware():
+    """Cross recess with a tapered driver socket, machined crown and oxide finish."""
+    y,x=np.mgrid[-1:1:256j,-1:1:256j]
+    r=np.hypot(x,y)
+    a,b=np.maximum(abs(x),abs(y)),np.minimum(abs(x),abs(y))
+    dist=np.maximum(a-.62,b-.162+.08*a)
+    wall=np.clip(.5-dist/.07,0,1)
+    height=10*(1-r*r)-wall*(29-16*a)-18*np.exp(-((r-.945)/.036)**2)
+    patina=rng.normal(0,2.5,x.shape)+1.5*np.cos(296*r)
+    v=(1-.88*wall)*(1-.47*r**4)
+    col=np.clip(v[...,None]*[73,76,78]+patina[...,None],6,140)
+    stamp("fastener",0,0,Image.fromarray(np.uint8(col)),152-58*wall+patina,166-135*wall,height*3.2)
+    y,x=np.mgrid[:256,:256]
+    for i,(name,color,gloss,metal) in enumerate([
+        ('lacquer',[193,19,13],186,0),('rim',[42,44,46],133,100),
+        ('satin',[136,137,135],171,211),('anodized',[33,35,37],112,62),
+        ('inside',[87,11,10],98,0),('phenolic',[25,26,29],88,0),
+        ('sleeve',[195,205,209],208,227)]):
+        n=rng.normal(0,1.3,(256,256))
+        brushed=rng.normal(0,1.6,(256,1)) if metal>150 else 0
+        grain=n*(.45 if name in ("lacquer","inside") else 1)+brushed
+        tx,ty=[(256,0),(1024,0),(1280,0),(0,256),(256,256),(1024,256),(1280,256)][i]
+        stamp(name,tx,ty,
+              Image.fromarray(np.uint8(np.clip(color+grain[...,None],0,255))),
+              gloss+grain*2,metal,grain*.7)
+
 def make_materials():
     # Large dials in row one and two smaller indicators in row two.
     def labels(start, finish, interval):
         return {v:str(v) for v in range(start,finish+1,interval)}
-    dial("ias", 0, "IAS", "km/h", range(0, 301, 5), labels(0, 300, 30),
-         lambda v: -150 + v, range(0,301,30), [(70,150,"#72c8a6"),(150,240,"#e9bf65")])
-    dial("alt", 2, "ALT", "m", range(100), {i*10:str(i) for i in range(10)},
-         lambda v: v*3.6, range(0,100,5))
+    precision_dial("ias",2048)
+    precision_dial("alt",3072)
+    hardware()
     for i,txt in enumerate(["ACK","ESC"]):
         b=Image.new("RGB",(128,128),"#192739")
         ImageDraw.Draw(b).text((64,64),txt,ICE,font(38,"arialnb"),"mm")
@@ -209,42 +274,52 @@ def make_materials():
 def reference_face():
     """Silk-screened legends and recessed mounting shadows, positioned in mm."""
     def coords(x,y):
-        return round(1024+4.55*x),round(564-4.55*y)
-    y,x=np.mgrid[:1024,:2048].astype("float32")
-    shade = .70+.25*np.exp(-((y-640)/670)**2)+.07*np.sin(x*.0016)
+        return round(2048+9.1*x),round(1128-9.1*y)
+    y,x=np.ogrid[:2048,:4096]
+    y,x=y.astype('float32'),x.astype('float32')
+    shade = .84+.15*np.exp(-((y-1210)/1420)**2)+.018*np.sin(x*.001)
     mounts=[(-106,22,34), (106,24,34),(-106,-56,34),(-179,-56,34),(179,-56,33)]
     for cx,cy,r in mounts:
         u,v=coords(cx,cy)
-        shade*=1-.56*np.exp(-((np.hypot(x-u,y-v-6)-4.55*r)/24)**2)
+        distance=np.maximum(0,np.hypot(x-u,y-v-7)-9.1*r)
+        shade*=1-.53*np.exp(-distance/19)-.11*np.exp(-distance/67)
         for s in (-1,1):
             for t in (-1,1):
                 sx,sy=coords(cx+28*s,cy+28*t)
                 block=shade[sy-30:sy+30,sx-30:sx+30]
                 gy,gx=np.mgrid[:block.shape[0],:block.shape[1]]
-                block*=1-.44*np.exp(-((gx-30)**2+(gy-34)**2)/243)
-    shade*=1-.76*np.exp(-np.maximum(np.abs(x-1024)-308,0)/26)
-    distance=564-y-4.55*(119-6*((x-1024)/1006)**2-167*np.abs((x-1024)/1006)**3.4)
-    shade*=1-.55*np.exp(np.minimum(0,distance)/130)
-    grain=rng.normal(0,1.9,x.shape)
-    a=Image.fromarray(np.uint8((shade[:,:,None]*[127,139,151]+grain[:,:,None]).clip(0,255)))
+                block*=1-.50*np.exp(-((gx-30)**2+(gy-34)**2)/470)
+    for cx,cy,w,h in [(0,0,138,214),(106,-52,72,82),(-160,-7,21,27)]:
+        u,v=coords(cx,cy)
+        distance=np.hypot(np.maximum(np.abs(x-u)-4.55*w,0),np.maximum(np.abs(y-v-10)-4.55*h,0))
+        shade*=1-.52*np.exp(-distance/26)
+    distance=1128-y-9.1*(119-6*((x-2048)/2012)**2-167*np.abs((x-2048)/2012)**3.4)
+    shade*=1-.49*np.exp(np.minimum(0,distance)/186)
+    grain=rng.standard_normal(shade.shape,dtype=np.float32)*2.7
+    orange_peel=np.array(Image.fromarray(grain[::3,::3]).resize((4096,2048),Image.Resampling.BICUBIC))
+    tone=grain+.55*orange_peel
+    a=Image.fromarray(np.uint8((shade[:,:,None]*np.array([140,147,155],np.float32)+tone[:,:,None]).clip(0,255)))
     d=ImageDraw.Draw(a)
     def tag(cx,cy,w,h):
-        d.rounded_rectangle([coords(cx-w/2,cy+h/2),coords(cx+w/2,cy-h/2)],8,"#17202c",outline="#47546a",width=2)
+        d.rounded_rectangle([coords(cx-w/2,cy+h/2),coords(cx+w/2,cy-h/2)],13,"#161c23",outline="#41484e",width=3)
     def text(x,y,t,sz=14):
-        d.text(coords(x,y),t,ICE,font(sz,"arialbd"),"mm")
+        d.text(coords(x,y),t,"#edf0ee",font(sz*2,"arialbd"),"mm")
     for cx,cy,title,sub in [
-        (-97,72,"INSTR BUSBAR","1           2"),(94,73,"VARIO   ELEC","AUDIO    SELECT"),
-        (-166,-4,"MASTER","12V    ELECT")]:
+        (-99,72,"INSTR BUSBAR","1           2"),(94,73,"VARIO   ELEC","AUDIO    SELECT")]:
         tag(cx,cy,39,25)
         text(cx,cy+8,title,14)
         text(cx,cy+3.8,sub,13)
         text(cx+16,cy-5,"R",10)
         text(cx+16,cy-9,"C",10)
-    tag(-153,8,19,13)
-    text(-153,12,"AVION",12)
-    d.polygon([coords(-191,17),coords(-171,48),coords(-142,48),coords(-142,17)],"#ddd9cc")
-    for i,line in enumerate(("IAS    /    kt","90 km/h   49 kt","110 km/h   59 kt","130 km/h   70 kt","150 km/h   81 kt")):
-        d.text(coords(-145,44-i*5.5),line,"#162332",font(18,"arialnb"),"rm")
+    tag(-168,-2,50,35)
+    text(-181,12,"AVIONICS",12)
+    text(-181,-4,"12 V",12)
+    text(-159,12,"MASTER",12)
+    for h,label in [(-2,"ON"),(-16,"OFF")]:
+        text(-146.6,h,label,10)
+    d.polygon([coords(-183,18),coords(-162,46),coords(-143,46),coords(-143,18)],"#20252b")
+    for i,line in enumerate(("IAS   /   kt","90     49","110     59","130     70","150     81")):
+        d.text(coords(-145,43-i*5.35),line,"#efeee9",font(32,"arialnb"),"rm")
     tag(-82,-92,26,9)
     text(-82,-92,"N318SL",19)
     tag(82,-92,26,9)
@@ -252,10 +327,11 @@ def reference_face():
     # Retain the placement of the pilot's reference card but omit unverified limits.
     tag(168,3,37,34)
     text(168,15,"J S 3",21)
+    d.line((coords(155,11.5),coords(181,11.5)),fill="#dc4839",width=6)
     text(168,8,"PREFLIGHT",15)
     for i,line in enumerate(("BALLAST  /  TRIM","CANOPY LOCK","GEAR  /  FLAPS","CONTROLS FREE")):
         text(168,2-i*4.1,line,12)
-    stamp("face",0,2048,a,94,grain=grain)
+    stamp("face",0,2048,a,98+tone*1.5,grain=grain*.71+orange_peel*1.46)
 
     a=Image.new("RGB",(512,1000),"#98a5b6")
     d=ImageDraw.Draw(a)

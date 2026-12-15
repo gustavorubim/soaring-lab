@@ -20,10 +20,25 @@ python -B aircraft/res/display.py
 python -B aircraft/cockpit/test_cockpit.py -v
 ```
 
-`build.py` writes `cockpit.obj` and the 2048 × 4096 albedo, normal and emissive PNGs in `aircraft/JS3/objects`. The common build writes the base navigation quad to `aircraft/cockpit/surface.obj`, leaves both variant-specific root display objects intact and initializes missing standby textures. Run the display generator after it when refreshing the electronic faces.
+`build.py` writes `cockpit.obj` and the 4096 × 4096 albedo, normal and emissive PNGs in `aircraft/JS3/objects`. The lower half is a continuous 4096 × 2048 fascia. The airspeed and altitude scales each have a 1024 × 1024 tile. The common build writes the base navigation quad to `aircraft/cockpit/surface.obj`, leaves both variant-specific root display objects intact and initializes missing standby textures. Run the display generator after it when refreshing the electronic faces.
 
 `materials.py` generates warped-cell upholstery grain, embossed grip surfaces, brushed metal and contact wear. Individual stitch meshes follow the seat, side pads and handles. Red and green in the normal map encode tangent-space XY, blue controls metalness and alpha controls gloss.
 
-`cockpit_glass.obj` provides four convex gauge covers with a 0.35 mm crown, plus three flat display covers. Each lens uses a low-opacity, nonmetallic [BLEND_GLASS](https://developer.x-plane.com/article/obj8-file-format-specification/) material to retain highlights as the viewer moves. Mount it after the opaque interior and before canopy glass. The central navigation screen has no additional glass.
+`cockpit_glass.obj` provides four convex gauge covers with a 0.35 mm crown and four flat covers including the portrait screen. Each lens uses a low-opacity, nonmetallic [BLEND_GLASS](https://developer.x-plane.com/article/obj8-file-format-specification/) material to retain highlights as the viewer moves. Mount it after the opaque interior and before canopy glass.
+
+## Inspect the RES master
+
+In Soaring Lab, select **Hangar → RES · Self-launch → Cockpit → Master close-up**. Drag to pan and scroll to zoom. Reset returns the camera to the selected view. This static inspection view does not operate switches in X-Plane.
+
+In the simulator the RES master command drives both the metal lever and the hinged cover. The guard opens 102° around the pivot and the lever tilts between its detents. The spring, hinge barrels, rolled skirt and four grip ribs are modeled. This is a simulator design informed by [JS3 RES panel references](https://www.md-flugzeugbau.de/images/manuals/md11-afm-00-001-i01-r01_js-md-3-res-powered-aircraft-flight-manual_signed.pdf#page=116). The exact switch assembly is an artistic interpretation.
+
+For offline review, use Python 3.11 with `bpy==4.5.3` installed in a separate environment. These commands load the exported OBJ8 geometry, simulate instrument readings and pack two static Blender scenes in `dist/cockpit`.
+
+```powershell
+python aircraft/cockpit/studio.py master save
+python aircraft/cockpit/studio.py open master encoder panel save
+```
+
+Add `draft` for a quick half-resolution render. The center display uses the cookbook XCSoar screenshot. Lighting and glass in Cycles approximate the simulator. The mesh and material generators remain the source for the flyable aircraft.
 
 The tests use Python's standard library. Set `XPLANE_ROOT` to override the default `C:\X-Plane 12` dataref catalog lookup. They check atlas metadata, normals, winding, triangle coverage, animation group balance, dataref spelling and hand calibration from the exported vertices. Live checks still need to cover operation during a flight, nighttime instrument visibility, canopy reflections, control travel and the pilot's default field of view.

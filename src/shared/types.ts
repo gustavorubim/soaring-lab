@@ -17,6 +17,7 @@ export interface Asset {
   name: string
   obj: string
   texture: Uint8Array
+  finish?: Uint8Array
 }
 export interface Setup {
   acf:'JS3'|'JS3_RES'|'ASK21'

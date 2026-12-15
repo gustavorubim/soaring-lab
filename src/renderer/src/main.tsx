@@ -114,14 +114,21 @@ function Hangar() {
         <Model view={view} reset={reset} powered={powered} />
         <div className="variant" role="group" aria-label="Aircraft variant">
           <button aria-pressed={powered} onClick={() => setPowered(true)}>RES · Self-launch</button>
-          <button aria-pressed={!powered} onClick={() => setPowered(false)}>Pure glider</button>
+          <button aria-pressed={!powered} onClick={() => {
+            if (view==='master') setView('cockpit')
+            setPowered(false)
+          }}>Pure glider</button>
+          {powered && (view==='cockpit' || view==='master') &&
+            <button id="master-detail" aria-pressed={view==='master'}
+              title="Inspect the RES master switch · Drag to pan, scroll to zoom"
+              onClick={() => setView(view==='master'?'cockpit':'master')}>Master close-up</button>}
         </div>
         <div className="switch">
           {(['exterior', 'cockpit', 'side', 'plan'] as const).map((v, i) => (
             <button
               id={v}
               key={v}
-              aria-pressed={v === view}
+              aria-pressed={v === view || (v === 'cockpit' && view === 'master')}
               onClick={() => {
                 setView(v)
                 setReset((n) => n + 1)
@@ -140,7 +147,7 @@ function Hangar() {
             {full ? <Minimize /> : <Expand />}
           </button>
         </div>
-        {view !== 'cockpit' && (
+        {view !== 'cockpit' && view !== 'master' && (
           <div className="hint">
             <Move3d />
             Drag to orbit <b>·</b> Scroll to zoom

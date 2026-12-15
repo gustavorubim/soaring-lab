@@ -20,6 +20,16 @@
 
 **Development preview** · Captured in X-Plane 12.4.4 and the Soaring Lab desktop app. Select a screenshot for the full-resolution view. The full simulator integration currently requires Windows x64. See the [platform guide](docs/packaging.md) for macOS and Linux. This independent project is for simulation only and has no manufacturer endorsement.
 
+## Inspect the RES cockpit
+
+In **Hangar → RES · Self-launch → Cockpit**, choose **Master close-up**. Drag to inspect the instrument panel and scroll to zoom. The red guard and toggle move together in the simulator. [See how the cockpit is built](aircraft/cockpit/README.md).
+
+| Master guard and pivot | Pilot's instrument panel |
+| --- | --- |
+| [![The folded red guard, wound spring and toggle mounts](docs/preview/JS3-master-guard.png)](docs/preview/JS3-master-guard.png) | [![RES instrument panel with the master raised and a sample XCSoar map](docs/preview/JS3-RES-panel.png)](docs/preview/JS3-RES-panel.png) |
+
+These two Blender renders use the exported aircraft mesh, studio lighting and sample instrument readings. [See the interactive Hangar view](docs/preview/JS3-master-hangar.png).
+
 ## Fly a changing sky
 
 [**Configure a soaring day**](docs/soaring-weather.md) in Flight lab. Follow a moving core in Planner, feel the sink at its edge, then switch to **Blind** and try to centre using the variometer. The five presets change X-Plane weather. Simulated lift and roll require **Practice lift**.

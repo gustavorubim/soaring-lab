@@ -77,6 +77,10 @@ Use the unpowered JS3 on these systems. Both aircraft models ship, but the nativ
 
 **First, explore Hangar.** Switch between **RES · Self-launch** and **Pure glider**. Drag the exterior to orbit, use the wheel to zoom and try **Side**, **Top** and **Cockpit**. The circular arrow resets the camera. The corner icon expands the preview and returns it to normal. The variant selection changes this preview only. The installer always includes both models.
 
+**Inspect the red master guard.** Choose **RES · Self-launch → Cockpit → Master close-up**. Drag across the panel to pan and scroll to zoom. Click **Cockpit** to return to the pilot's view. The Hangar shows the aircraft at rest. Operate the switch in X-Plane.
+
+![Master close-up in the desktop Hangar](preview/JS3-master-hangar.png)
+
 [![Static cockpit preview with the centre display dark](cookbook/cockpit.webp)](cookbook/cockpit.webp)
 
 *The dark screen here is normal. You will check the working display inside X-Plane.*

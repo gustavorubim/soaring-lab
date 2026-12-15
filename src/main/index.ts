@@ -104,6 +104,10 @@ async function review(win: BrowserWindow) {
     await check('#cockpit', true)
     await check('[data-view="cockpit"]')
     await shot('cockpit')
+    await check('#master-detail',true)
+    await check('[data-view="master"]')
+    await shot('master-detail')
+    await check('#cockpit',true)
     await check('#lab',true)
     await check('.telemetry')
     await wait(2000)
@@ -270,7 +274,8 @@ app.whenReady().then(async () => {
     Promise.all(
       ['exterior', 'cockpit', 'exterior_glass', 'res'].map(async (name) => {
         const path = join(aircraft, 'objects', name)
-        return { name, obj: await readFile(path + '.obj', 'utf8'), texture: await readFile(path + '.png') }
+        return { name, obj: await readFile(path + '.obj', 'utf8'), texture: await readFile(path + '.png'),
+          finish: name === 'cockpit' ? await readFile(path + '_NML.png') : undefined }
       }),
     ),
   )

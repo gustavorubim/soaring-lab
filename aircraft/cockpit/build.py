@@ -204,12 +204,10 @@ def stitches(origin,axis,across,normal,half,power,offset,length,spacing=.0052):
 
 
 def screw(x,y,z,r=.0028):
-    with m.local((x,y,z)):
-        ring("steel",0,r,.0009,.79*r,10)
-        disc("alloy",.0009,.79*r,10)
-        with m.local((0,0,.001),rot(Z,x*1200+y*660)):
-            plaque("black",ZERO,r*.59*X,r*.14*Y)
-            plaque("black",.00003*Z,r*.14*X,r*.59*Y)
+    with m.local((x,y,z),rot(Z,x*1200+y*660)):
+        ring("black",0,1.07*r,.00019,.98*r,16)
+        ring("rim",.00019,.98*r,.00062,.82*r,16)
+        disc("fastener",.00062,.82*r,16)
 
 
 def dial(name,x,y,r):
@@ -329,10 +327,11 @@ def glass():
                     a=offset+1+n*(k-1)+i
                     b=offset+1+n*(k-1)+(i+1)%n
                     idx.extend([offset,b,a] if k==1 else [a-n,b,a,a-n,b-n,b])
-    for cx,cy,w,h in [(-.179,-.055,.046,.032),(-.106,-.055,.048,.037),(.099,-.052,.051,.066)]:
+    for cx,cy,w,h,z in [(-.179,-.055,.046,.032,.00835),(-.106,-.055,.048,.037,.00835),
+                         (.099,-.052,.051,.066,.00835),(0,0,.120,.180,.00945)]:
         offset=len(data)
         for su,sv in [(-1,-1),(1,-1),(1,1),(-1,1)]:
-            pos=(cx+su*w/2,cy+sv*h/2,.00835)
+            pos=(cx+su*w/2,cy+sv*h/2,z)
             data.append(fmt([*(PANEL_CENTER+DISPLAY_BASIS@pos),*(DISPLAY_BASIS@Z),.5+.33*su,.5+.33*sv]))
         idx.extend(offset+i for i in (0,2,1,0,3,2))
     lines=["I","800","OBJ","","TEXTURE cockpit_glass.png","TEXTURE_NORMAL cockpit_glass_NML.png",
@@ -352,14 +351,29 @@ def rotary(x,y,r):
     with m.local((x,y,.001)):
         ring("steel",0,r*1.12,.0012,r*1.07,24)
         ring("black",.0012,r*1.07,.0018,r*.99,24)
-        ring("rubber",0,r,.016,r,24)
-        ring("bezel",.0125,r*1.005,.013,r*1.01,24)
-        ring("alloy",.016,r,.018,r*.90,24)
-        disc("black",.018,r*.90,24)
+        fluted(r,.0018,.016)
+        ring("rim",.016,r*.95,.0175,r*.90,32)
+        ring("satin",.0175,r*.90,.0177,r*.865,32)
+        ring("anodized",.0177,r*.865,.018,r*.78,32)
+        disc("phenolic",.018,r*.78,32)
         plaque("white",(0,.56*r,.0182),.0007*X,.31*r*Y)
-        for a in circle(10):
-            p=r*np.array([cos(a),sin(a),0])
-            rod("bezel",p+.003*Z,p+.015*Z,.00065,5,False)
+
+
+def fluted(r,z0,z1):
+    # A continuous scalloped barrel with a narrow land between cuts.
+    n=80
+    a=circle(n)
+    rad=r*(.957+.043*np.cos(a*20))
+    pts=np.column_stack((np.cos(a)*rad,np.sin(a)*rad,np.zeros(n)))
+    normals=[unit(np.cross(pts[(i+1)%n]-pts[i-1],Z)) for i in range(n)]
+    for i in range(n):
+        j=(i+1)%n
+        m.face("phenolic",[pts[i]+z0*Z,pts[j]+z0*Z,pts[j]+z1*Z,pts[i]+z1*Z],
+               [normals[i],normals[j],normals[j],normals[i]],
+               [(i/n,0),((i+1)/n,0),((i+1)/n,1),(i/n,1)])
+        for z,sign in [(z0,-1),(z1,1)]:
+            m.face("anodized",[pts[i]+z*Z,pts[j]+z*Z,z*Z],sign*Z,
+                   [.5+.48*pts[k][:2]/r for k in (i,j)]+[(.5,.5)])
 
 
 def flight_computer():
@@ -378,26 +392,120 @@ def flight_computer():
     box("steel",(.065,0,.0105),(.002,.032,.002))
 
 
-def toggle(x,y,ref=None,cap="bright",angle=None):
+def toggle(x,y,ref=None,cap="sleeve",angle=None):
     with m.local((x,y,.001)):
         ring("rubber",-.0009,.0063,.0001,.0063,24)
         ring("nickel",.0001,.0063,.0004,.0058,24)
-        ring("steel",.0004,.0058,.002,.0057,6)
-        disc("metal",.002,.0057,6)
-        disc("black",.0023,.0036,12)
-        ring("alloy",.0023,.0035,.00268,.0029,16)
+        for a in circle(6):
+            with m.local(ZERO,rot(Z,a*180/pi)):
+                for mat,z0,z1,r0,r1 in [('satin',.0004,.00245,.00572,.00572),
+                                        ('sleeve',.00245,.0029,.00572,.00517)]:
+                    f=cos(pi/6)
+                    m.face(mat,[(f*r0,-.5*r0,z0),(f*r0,.5*r0,z0),
+                                (f*r1,.5*r1,z1),(f*r1,-.5*r1,z1)],X+Z)
+        # The flat of each nut faces +X. Match the cap to the corners at ±30°.
+        with m.local(ZERO,rot(Z,30)):
+            disc("satin",.0029,.00517,6)
+        ring("rim",.00291,.0038,.00338,.0036,24)
+        ring("sleeve",.00338,.0036,.00356,.00325,24)
+        ring("black",.00356,.00325,.00306,.00292,24)
+        disc("ink",.00307,.00293,20)
         def stalk():
-            ring("nickel",.002,.0019,.014,.0014,12)
-            ring("steel",.010,.0023,.0106,.0024,12)
-            ring(cap,.0106,.0024,.0184,.0025,14)
-            ring(cap,.0184,.0025,.019,.0019,14)
-            disc(cap,.019,.0019,14)
+            ring("sleeve",.002,.0019,.010,.0014,20)
+            ring("rim",.0098,.0015,.0104,.0021,20)
+            ring(cap,.0104,.0021,.0179,.00242,20)
+            ring(cap,.0179,.00242,.01866,.00214,20)
+            ring(cap,.01866,.00214,.019,.00153,20)
+            disc(cap,.019,.00153,20)
         if ref:
             with m.animate(ZERO,(X,25,-25,0,1,ref)):
                 stalk()
         else:
             with m.local(ZERO,rot(X,angle if angle is not None else 23 if x<0 else -23)):
                 stalk()
+
+
+def master_guard():
+    """Stamped safety cover in mm. Fixed saddle, pivot pin and a moving folded hood."""
+    with m.local((-.160,.005,.008)):
+        box("anodized",(0,-.011,-.0076),(.021,.028,.00072))
+        # Spring and bearing sit on the same X axis as the guard animation.
+        rod("satin",(-.0117,0,0),(.0117,0,0),.00131,20)
+        for side in (-1,1):
+            with m.local((side*.0082,0,0),rot(Y,90*side)):
+                box("rim",(.003*side,-.001,0),(.008,.006,.0016))
+                ring("satin",.001,.00288,.0026,.00288,24)
+                ring("sleeve",.0026,.00288,.00295,.0025,24)
+                disc("fastener",.00295,.0025,24)
+                disc("satin",.003,.00123,20)
+        # Wound wire, not an opaque cylinder.
+        steps=96
+        last=None
+        for i,t in enumerate(np.linspace(0,12*pi,steps+1)):
+            p=np.array([-.0023+.0046*i/steps,.00193*cos(t),.00193*sin(t)])
+            radial=Y*cos(t)+Z*sin(t)
+            normals=[X*cos(a)+radial*sin(a) for a in circle(6)]
+            row=[p+.000335*n for n in normals]
+            if last:
+                for j in range(6):
+                    m.face("satin",[last[j-1],last[j],row[j],row[j-1]],
+                           [prev[j-1],prev[j],normals[j],normals[j-1]],
+                           [((j+5)/6,(i-1)/steps),((j+6)/6,(i-1)/steps),((j+6)/6,i/steps),((j+5)/6,i/steps)] if j==0 else
+                           [((j-1)/6,(i-1)/steps),(j/6,(i-1)/steps),(j/6,i/steps),((j-1)/6,i/steps)])
+            last,prev=row,normals
+        rod("satin",(-.0023,.00193,0),(-.0023,.002,-.007),.00033,8)
+        with m.animate(ZERO,(X,0,-102,0,1,"soaringlab/res/master_on")):
+            for side in (-1,1):
+                with m.local((side*.003,0,0),rot(Y,side*90)):
+                    ring("lacquer",0,.00255,.004,.00255,24)
+                    disc("lacquer",0,.00255,24,-1)
+                    disc("inside",.004,.00255,24)
+            # Swept U-section has a concave inner surface, rolled corners,
+            # a deeper skirt near the tip and a slight outward lifting lip.
+            sections=[(.8,6.9,2.05,-1),(-.4,7.3,3.5,-1.5),(-3,8.0,7.8,-2),
+                      (-6,8.8,11.8,-2.8),(-8,9,13.2,-3.4),(-10,9,13.9,-3.8),
+                      (-16,9,14.7,-4.1),(-21,8.8,15.1,-3.7),(-24,8.5,15.4,-1.4),
+                      (-26,8.35,15.85,4),(-27.5,8.2,16.4,11),(-28.3,7.7,16.3,14.1)]
+            rows=[]
+            for y,w,h,b in sections:
+                contour=[(-w,b),(-w,h-2.1),(-w+.26,h-1.06),(-w+1,h-.29),(-w+2.1,h),
+                         (0,h+.22),(w-2.1,h),(w-1,h-.29),(w-.26,h-1.06),(w,h-2.1),
+                         (w,b),(w-1.14,b),(w-1.14,h-2.1),(w-2,h-1.18),(0,h-.96),
+                         (-w+2,h-1.18),(-w+1.14,h-2.1),(-w+1.14,b)]
+                rows.append([np.array([x,y,z])*.001 for x,z in contour])
+            def normal(i,j):
+                along=rows[min(len(rows)-1,i+1)][j]-rows[max(0,i-1)][j]
+                across=rows[i][(j+1)%18]-rows[i][j-1]
+                return unit(np.cross(along,across))
+            for i in range(len(rows)-1):
+                for j in range(18):
+                    k=(j+1)%18
+                    corners=[(i,j),(i,k),(i+1,k),(i+1,j)]
+                    # Give tall side walls their own projection. Equal spacing
+                    # per edge stretches lacquer grain across the whole skirt.
+                    def coat_uv(u,v):
+                        x,y,z=rows[u][v]*1000
+                        if j in (0,9,11,16):
+                            return ((z+5)/23,(1-y)/30)
+                        return ((x+10)/20,(1-y)/30)
+                    if j in (0,9,11,16):
+                        # Smooth along the skirt while retaining the folded edge.
+                        normals=[unit(np.cross(rows[min(u+1,len(rows)-1)][v]-rows[max(u-1,0)][v],
+                                               rows[u][k]-rows[u][j])) for u,v in corners]
+                    elif 1<=j<9:
+                        normals=[normal(u,v) for u,v in corners]
+                    else:
+                        normals=np.cross(rows[i+1][j]-rows[i][j],rows[i][k]-rows[i][j])
+                    m.face("inside" if 11<=j<=16 else "lacquer",[rows[u][v] for u,v in corners],normals,
+                           [coat_uv(u,v) if j not in (10,17) else (v/18,u/11) for u,v in corners])
+            for row,axis in [(rows[0],Y),(rows[-1],-Y)]:
+                for group in [(0,1,16,17),(1,2,3,15,16),(3,4,5,14,15),
+                              (5,6,7,13,14),(7,8,9,12,13),(9,10,11,12)]:
+                    m.face("lacquer",[row[j] for j in group],axis,
+                           [(.5+row[j][0]*50,.25+row[j][2]*40) for j in group])
+            for i in range(4):
+                with m.local((0,-.0188-i*.00194,.0151+i*.00021)):
+                    pillow("lacquer",ZERO,(.00668,.00043,.00058),.69,16,4)
 
 
 def radio_digits(transponder, standby=False):
@@ -527,11 +635,8 @@ def res_controller():
                 box("white" if n<10 else "orange",(0,.00845,.0012),(.00055,.0013,.0004))
         with m.animate(ZERO,(Z,135,-135,0,1,"soaringlab/res/power_setting")):
             ring("nickel",.001,.0069,.0025,.0071,40)
-            ring("rubber",.0025,.0071,.014,.0071,40)
-            for a in circle(22):
-                p=.0071*np.array([cos(a),sin(a),0])
-                rod("bezel",p+.003*Z,p+.0136*Z,.00047,6,False)
-            ring("alloy",.014,.0071,.015,.0064,40)
+            fluted(.0071,.0025,.014)
+            ring("satin",.014,.0071,.015,.0064,40)
             disc("black",.015,.0064,40)
             disc("rubber",.0152,.0048,36)
             box("white",(0,.004,.0155),(.0012,.0045,.0005))
@@ -626,7 +731,7 @@ def panel():
                 pts=[b*p+Z*a+Y*c,b*q+Z*a+Y*c,e*q+Z*d+Y*f,e*p+Z*d+Y*f]
                 m.face(["cowl","cowl","pad","pad","pad","bezel","black"][j],pts)
             m.face("cowl", [Z*(-.211)-Y*.111,.55*p-.211*Z-.111*Y,.55*q-.211*Z-.111*Y],-Z)
-            m.face("face",[ZERO,p,q],Z,[((1021+4550*v[0])/2042,(457+4550*v[1])/1018)
+            m.face("face",[ZERO,p,q],Z,[((2045+9100*v[0])/4090,(917+9100*v[1])/2042)
                                          for v in (ZERO,p,q)])
         visor(arch)
         dial("ias",-.106,.022,.034)
@@ -640,18 +745,16 @@ def panel():
         toggle(-.091,.068)
         toggle(.085,.069,"sim/cockpit2/switches/total_energy_audio_on")
         toggle(.101,.069)
-        toggle(-.153,.010,"sim/cockpit2/switches/avionics_power_on")
-        toggle(-.176,-.009,cap="blue")
-        # Spring cover over the propulsion master, hinged along the upper edge.
-        toggle(-.160,-.009,"soaringlab/res/master_on")
-        with m.local((-.160,.003,.004)):
-            rod("steel",(-.012,0,0),(.012,0,0),.0022,16)
-            with m.animate(ZERO,(X,0,-126,0,1,"soaringlab/res/master_on")):
-                for side in (-1,1):
-                    box("red",(side*.009,-.011,.008),(.002,.023,.018))
-                pillow("red",(0,-.011,.017),(.010,.013,.0025),.33,24,12)
-                for k in range(3):
-                    box("red",(0,-.018+.002*k,.0196),(.015,.0008,.00065))
+        toggle(-.181,.005,"sim/cockpit2/switches/avionics_power_on")
+        toggle(-.181,-.012,cap="blue")
+        with powered_panel(True):
+            toggle(-.160,-.009,"soaringlab/res/master_on")
+            master_guard()
+        with powered_panel(False):
+            box("anodized",(-.158,-.002,.0007),(.028,.033,.0012))
+            with m.local((-.158,-.002,.0013)):
+                ring("rim",0,.008,.001,.007,32)
+                disc("phenolic",.001,.007,32)
         rotary(.161,-.077,.005)
         flight_computer()
         radio_stack()

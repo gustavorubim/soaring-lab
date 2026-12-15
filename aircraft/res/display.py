@@ -67,7 +67,7 @@ row(2,'rpm',[f'RPM   {x*100:4d}' for x in range(51)],29,100,'#e9f5ff')
 row(3,'kw',[f'MOT  {x:2d} kW' for x in range(51)],80,1,'#8dd6fc')
 commands.extend(['ANIM_end','ATTR_draw_disable'])
 for x,y,w,h,name,tip in [
-    (-.160,-.009,.022,.026,ref+'master','RES master power'),
+    (-.160,-.009,.022,.031,ref+'master','RES master power'),
     (-.106,-.030,.043,.018,ref+'pylon','RES mast - extend or retract at idle'),
     (-.123,-.081,.015,.014,ref+'source','Select DIAL at idle - press again with throttle idle for AXIS')]:
     commands.append('ATTR_manip_command hand '+name+' '+tip)
@@ -107,7 +107,7 @@ def export(name):
         (.030,-.084,.058,.014,'soaringlab/panel/xcsoar','Open XCSoar'),
         (0,-.055,.108,.025,'soaringlab/panel/drain','Systems page only: toggle wing water'),
         (-.107,.068,.017,.019,'sim/electrical/battery_1_toggle','Instrument battery'),
-        (-.153,.010,.016,.012,'sim/systems/avionics_toggle','Avionics'),
+        (-.181,.005,.016,.014,'sim/systems/avionics_toggle','Avionics'),
         (0,.100,.058,.014,'soaringlab/glide/prepare','Prepare neutral glide'),
         (.085,.069,.016,.023,'sim/systems/total_energy_audio_toggle','Vario audio on / off'),
         (.099,-.072,.050,.022,'soaringlab/lift/toggle','Practice lift - click in a glide to activate or return to markers'),
@@ -126,18 +126,23 @@ def export(name):
 def text(x,y,s,h,color='#eef7ff'):
     draw.text((x,y),s,fill=color,font=ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf',h),anchor='mm')
 
-# The digit artwork shares one atlas. One glyph per column is enabled by
-# the read-only flight computer datarefs, including plus and minus.
-for n,c in enumerate('0123456789+-'):
-    text(100*n+50,2125,c,128)
+# Match the substrate of each LCD even at the mip margins of moving glyphs.
+for row_id,(bg,fg) in enumerate([('#214894','white'),('#171a3c','white'),
+                                 ('#102134','white'),('#bbe4f5','#122849'),('#071521','white')]):
+    top=3450+row_id*125
+    draw.rectangle((0,top,1200,top+124),bg)
+    for n,c in enumerate('0123456789+-'):
+        text(100*n+50,top+60,c,107,fg)
 def number(x,y,fields,h,spacing=None):
     w=h*.65
+    row_id=0 if y>0 else 1 if x>0 else 4 if h>.015 else 3 if fields[0]==10 else 2
+    top=3450+row_id*125
     for i,f in enumerate(fields):
         xx=x+(i-(len(fields)-1)*.5)*(spacing or w)
         for n in (range(10,12) if f==13 else range(10)):
             key=f'soaringlab/panel/digits[{f}]'
             commands.extend(['ANIM_begin',f'ANIM_hide -2 {n-.5} {key}',f'ANIM_hide {n+.5} 15 {key}'])
-            quad(xx,y,.00812,w,h,(100*n+3,2051,100*n+97,2199))
+            quad(xx,y,.00812,w,h,(100*n+10,top+2,100*n+90,top+122))
             commands.append('ANIM_end')
 
 def lcd(cx,cy,diam,tx,ty,radius):
@@ -167,10 +172,10 @@ def instruments(res=False):
         if i%5==0:text(x-co*403,y-si*403,str(abs(i//5)),55,'#162e55')
     text(x,y-233,'TE   m/s',56,'#c8f3ff')
     text(x,y+33,'ALT   m',53,'#b4f1ff')
-    draw.ellipse((x+43,y-99,x+70,y-72),'white')
+    draw.ellipse((x+25,y-91,x+45,y-71),'white')
     lcd(.101,.024,.0556,x,y,r)
-    number(.0975,.0309,[13,14],.0106)
-    number(.1080,.0309,[15],.0106)
+    number(.0953,.0309,[13,14],.0106)
+    number(.1092,.0309,[15],.0106)
     number(.101,.0156,[0,1,2,3],.0104)
     # A small scale marker sweeps along the left and top rim.
     for n in range(-10,11):
@@ -181,13 +186,13 @@ def instruments(res=False):
         commands.append('ANIM_end')
     # Tall violet supplementary speed, heading and local clock display.
     draw.rectangle((2090,1170,2840,2140),'#171a3c')
-    draw.arc((2140,1230,3350,2090),106,253,'#aca3fe',width=83)
+    draw.arc((2140,1230,3350,2090),132,228,'#aca3fe',width=83)
     for n in range(27):
-        t=radians(-63+n*126/26)
+        t=radians(-51+n*102/26)
         draw.line([(2745-cos(t)*600,1660+sin(t)*425),(2745-cos(t)*(555 if n%5==0 else 575),1660+sin(t)*(390 if n%5==0 else 412))],'#51498a',width=6)
     for yy,label_ in [(1266,'IAS   km/h'),(1540,'MAG   deg'),(1823,'LOCAL')]:
         text(2548,yy,label_,58,'#b4b9fe')
-    for yy in (1945,1995):draw.ellipse((2528,yy,2547,yy+19),'white')
+    for yy in (1945,1995):draw.ellipse((2534,yy,2550,yy+16),'white')
     quad(.099,-.052,.0078,.051,.066,(2090,1170,2840,2140))
     number(.104,-.034,[4,5,6],.013)
     number(.104,-.0529,[10,11,12],.013)

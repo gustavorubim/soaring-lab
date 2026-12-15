@@ -4,15 +4,32 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { Asset } from '../../shared/types'
 import alps from './alps.png'
 import { SoftwarePreview } from './software'
-export type View = 'exterior' | 'cockpit' | 'side' | 'plan'
+export type View = 'exterior' | 'cockpit' | 'side' | 'plan' | 'master'
 
-async function mesh({ obj, name, texture }: Asset) {
+async function loadMap(texture: Uint8Array) {
+  const url = URL.createObjectURL(new Blob([new Uint8Array(texture)], { type: 'image/png' }))
+  const map = await new T.TextureLoader().loadAsync(url).finally(() => URL.revokeObjectURL(url))
+  map.anisotropy = 8
+  return map
+}
+
+async function mesh({ obj, name, texture, finish }: Asset) {
+  // Preserve nested OBJ8 engine-count visibility for the static hangar pose.
+  const variants: Array<[number,number,number]> = []
+  const hidden = [-1]
   const pos: number[] = [],
     normal: number[] = [],
     uv: number[] = [],
     indices: number[] = []
   for (const line of obj.split(/\r?\n/)) {
-    if (line.startsWith('VT ')) {
+    if (name === 'cockpit' && line.startsWith('ANIM_begin')) hidden.push(hidden.at(-1)!)
+    else if (name === 'cockpit' && line.startsWith('ANIM_end')) hidden.pop()
+    else if (line.startsWith('ANIM_hide ') && line.endsWith('/acf_num_engines'))
+      hidden[hidden.length-1] = Number(line.split(' ')[1])
+    else if (line.startsWith('TRIS ') && hidden.at(-1)! >= 0) {
+      const [,start,count] = line.split(' ').map(Number)
+      variants.push([start,count,hidden.at(-1)!])
+    } else if (line.startsWith('VT ')) {
       const [, x, y, z, nx, ny, nz, u, v] = line.split(/\s+/).map(Number)
       pos.push(x, y, z)
       normal.push(nx, ny, nz)
@@ -28,10 +45,8 @@ async function mesh({ obj, name, texture }: Asset) {
   geo.setAttribute('normal', new T.Float32BufferAttribute(normal, 3))
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setIndex(indices)
-  const url = URL.createObjectURL(new Blob([new Uint8Array(texture)], { type: 'image/png' }))
-  const map = await new T.TextureLoader().loadAsync(url).finally(() => URL.revokeObjectURL(url))
+  const map = await loadMap(texture)
   map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = 8
   const glass = name.includes('glass'),
     interior = name === 'cockpit'
   const mat = new T.MeshPhysicalMaterial({
@@ -47,8 +62,33 @@ async function mesh({ obj, name, texture }: Asset) {
     color: glass ? 0x517994 : 0xffffff,
     envMapIntensity: glass ? 2.1 : 0.46,
   })
+  if (finish) {
+    // OBJ8 stores tangent XY, metalness and gloss in RGBA. Read all four
+    // channels from one linear texture and reconstruct the normal's Z.
+    const packed = await loadMap(finish)
+    mat.metalnessMap = mat.normalMap = packed
+    mat.metalness = 1
+    mat.clearcoat = 0
+    mat.onBeforeCompile = (shader) => {
+      shader.fragmentShader = '#define USE_PACKED_NORMALMAP\n' + shader.fragmentShader.replace(
+        '#include <roughnessmap_fragment>',
+        'float roughnessFactor = 1.0 - texture2D( normalMap, vNormalMapUv ).a;'
+      )
+    }
+  }
   if (glass) map.dispose()
   const m = new T.Mesh(geo, mat)
+  if (variants.length) {
+    const index = geo.index!
+    const original = index.array.slice()
+    m.userData.variant = (res: boolean) => {
+      for (const [start,count,hide] of variants) {
+        if (hide === Number(res)) index.array.fill(0,start,start+count)
+        else index.array.set(original.subarray(start,start+count),start)
+      }
+      index.needsUpdate = true
+    }
+  }
   m.name = name
   return m
 }
@@ -82,6 +122,7 @@ export function Model({ view, reset, powered }: { view: View; reset: number; pow
     const disposeMesh = (m: Awaited<ReturnType<typeof mesh>>) => {
       m.geometry.dispose()
       m.material.map?.dispose()
+      m.material.normalMap?.dispose()
       m.material.dispose()
     }
     let objects: Awaited<ReturnType<typeof mesh>>[] = []
@@ -92,10 +133,13 @@ export function Model({ view, reset, powered }: { view: View; reset: number; pow
     env.colorSpace = T.SRGBColorSpace
     scene.environment = env
     select.current = (v, res) => {
-      controls.enableRotate = v !== 'cockpit'
-      controls.enableZoom = v !== 'cockpit'
-      controls.minDistance = 0.1
-      controls.maxDistance = 100
+      const inside = v === 'cockpit' || v === 'master'
+      controls.enableRotate = !inside
+      controls.enableZoom = true
+      controls.enablePan = inside
+      controls.mouseButtons.LEFT = inside ? T.MOUSE.PAN : T.MOUSE.ROTATE
+      controls.minDistance = inside ? 0.078 : 0.1
+      controls.maxDistance = inside ? 0.70 : 100
       controls.target.set(0, 0.19, 2.8)
       camera.fov = 31
       if (v === 'exterior') {
@@ -109,8 +153,14 @@ export function Model({ view, reset, powered }: { view: View; reset: number; pow
         controls.target.set(0, 0.2, 0.96)
         camera.fov = 45
       }
+      if (v === 'master') {
+        camera.position.set(-.071,.274,1.127)
+        controls.target.set(-.156,.181,1.018)
+        camera.fov = 24
+      }
       objects.forEach((m) => {
-        m.visible = (v !== 'cockpit' || !m.name.includes('glass')) && (m.name !== 'res' || res)
+        m.userData.variant?.(res)
+        m.visible = (!inside || !m.name.includes('glass')) && (m.name !== 'res' || res)
       })
       camera.updateProjectionMatrix()
       controls.update()
