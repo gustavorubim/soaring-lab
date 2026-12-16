@@ -211,6 +211,23 @@ def make_materials():
     precision_dial("ias",2048)
     precision_dial("alt",3072)
     hardware()
+    # Silk screened legends on the molded keys. Leave a gutter around each
+    # for the lower mip levels used in the pilot view.
+    for i,(name,title) in enumerate([("pageKey","PAGE"),("mapKey","XCSOAR"),("glideKey","GLIDE")]):
+        key=Image.new("RGB",(436,94),"#273039")
+        d=ImageDraw.Draw(key)
+        d.line((24,4,411,4),"#46505a",2)
+        d.line((24,89,411,89),"#141b22",3)
+        tint=("#eef0ea","#9fe8e0","#f0cf94")[i]
+        d.text((245,46),title,tint,font(54,"arialnb"),"mm")
+        if i==0:
+            for y in (31,46,61):d.line((73,y,115,y),tint,5)
+        elif i==1:
+            d.polygon([(94,19),(114,68),(94,56),(74,68)],tint)
+        else:
+            d.line([(66,35),(94,49),(122,35)],tint,5)
+            d.line((94,26,94,64),tint,5)
+        stamp(name,552,174+i*108,key,97,glow=key.point(lambda v:max(0,v-70)*.46))
     for i,txt in enumerate(["ACK","ESC"]):
         b=Image.new("RGB",(128,128),"#192739")
         ImageDraw.Draw(b).text((64,64),txt,ICE,font(38,"arialnb"),"mm")
@@ -289,7 +306,7 @@ def reference_face():
                 block=shade[sy-30:sy+30,sx-30:sx+30]
                 gy,gx=np.mgrid[:block.shape[0],:block.shape[1]]
                 block*=1-.50*np.exp(-((gx-30)**2+(gy-34)**2)/470)
-    for cx,cy,w,h in [(0,0,138,214),(106,-52,72,82),(-160,-7,21,27)]:
+    for cx,cy,w,h in [(0,0,136,213),(106,-52,72,82),(-160,-7,21,27)]:
         u,v=coords(cx,cy)
         distance=np.hypot(np.maximum(np.abs(x-u)-4.55*w,0),np.maximum(np.abs(y-v-10)-4.55*h,0))
         shade*=1-.52*np.exp(-distance/26)
@@ -298,7 +315,7 @@ def reference_face():
     grain=rng.standard_normal(shade.shape,dtype=np.float32)*2.7
     orange_peel=np.array(Image.fromarray(grain[::3,::3]).resize((4096,2048),Image.Resampling.BICUBIC))
     tone=grain+.55*orange_peel
-    a=Image.fromarray(np.uint8((shade[:,:,None]*np.array([140,147,155],np.float32)+tone[:,:,None]).clip(0,255)))
+    a=Image.fromarray(np.uint8((shade[:,:,None]*np.array([145,152,161],np.float32)+tone[:,:,None]).clip(0,255)))
     d=ImageDraw.Draw(a)
     def tag(cx,cy,w,h):
         d.rounded_rectangle([coords(cx-w/2,cy+h/2),coords(cx+w/2,cy-h/2)],13,"#161c23",outline="#41484e",width=3)
@@ -320,10 +337,10 @@ def reference_face():
     d.polygon([coords(-183,18),coords(-162,46),coords(-143,46),coords(-143,18)],"#20252b")
     for i,line in enumerate(("IAS   /   kt","90     49","110     59","130     70","150     81")):
         d.text(coords(-145,43-i*5.35),line,"#efeee9",font(32,"arialnb"),"rm")
-    tag(-82,-92,26,9)
-    text(-82,-92,"N318SL",19)
-    tag(82,-92,26,9)
-    text(82,-92,"HEADSET",14)
+    tag(-82,-91,25,7)
+    text(-82,-91,"N318SL",18)
+    tag(82,-91,25,7)
+    text(82,-91,"HEADSET",14)
     # Retain the placement of the pilot's reference card but omit unverified limits.
     tag(168,3,37,34)
     text(168,15,"J S 3",21)
@@ -333,7 +350,14 @@ def reference_face():
         text(168,2-i*4.1,line,12)
     stamp("face",0,2048,a,98+tone*1.5,grain=grain*.71+orange_peel*1.46)
 
-    a=Image.new("RGB",(512,1000),"#98a5b6")
+    # Match the face alloy across the curved shoulders of the pedestal.
+    py,px=np.ogrid[:1000,:512]
+    shadow=1-.18*np.exp(-py/38)-.085*((px-256)/256)**6
+    for yy in (210,475):
+        dist=np.hypot(np.maximum(abs(px-256)-169,0),np.maximum(abs(py-yy-6)-108,0))
+        shadow*=1-.55*np.exp(-dist/26)
+    grit=rng.normal(0,2.4,(1000,512))
+    a=Image.fromarray(np.uint8(np.clip(shadow[:,:,None]*[142,148,157]+grit[:,:,None],0,255)))
     d=ImageDraw.Draw(a)
     # Millimetres, with the top edge at Y=-95.
     for i,(num,label) in enumerate(zip([3,3,5,1,10,3,1,15],
@@ -346,7 +370,7 @@ def reference_face():
         b=Image.new("RGB",(64,64),"#323d49")
         ImageDraw.Draw(b).text((32,32),str(num),ICE,font(34,"arialnb"),"mm")
         stamp("fuse"+str(i),1024+80*i,3090,b,84)
-    stamp("stem",0,3072,a,82)
+    stamp("stem",0,3072,a,98+grit,grain=grit*.8)
     for i,labels in enumerate([("COM","MON","MEM","VOL","MHz","↔"),("XPDR","VFR","FN","MODE","CODE","ENT")]):
         a=Image.new("RGB",(448,320),"#1b2430")
         d=ImageDraw.Draw(a)

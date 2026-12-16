@@ -20,15 +20,21 @@
 
 **Development preview** · Captured in X-Plane 12.4.4 and the Soaring Lab desktop app. Select a screenshot for the full-resolution view. The full simulator integration currently requires Windows x64. See the [platform guide](docs/packaging.md) for macOS and Linux. This independent project is for simulation only and has no manufacturer endorsement.
 
+[Repository review and next features](docs/REPOSITORY-REVIEW.md)
+
 ## Inspect the RES cockpit
 
 In **Hangar → RES · Self-launch → Cockpit**, choose **Master close-up**. Drag to inspect the instrument panel and scroll to zoom. The red guard and toggle move together in the simulator. [See how the cockpit is built](aircraft/cockpit/README.md).
 
 | Master guard and pivot | Pilot's instrument panel |
 | --- | --- |
-| [![The folded red guard, wound spring and toggle mounts](docs/preview/JS3-master-guard.png)](docs/preview/JS3-master-guard.png) | [![RES instrument panel with the master raised and a sample XCSoar map](docs/preview/JS3-RES-panel.png)](docs/preview/JS3-RES-panel.png) |
+| [![The folded red guard, wound spring and toggle mounts](docs/preview/JS3-master-guard.png)](docs/preview/JS3-master-guard.png) | [![RES instrument panel with the master raised and a sample XCSoar map](docs/preview/JS3-043-panel.png)](docs/preview/JS3-043-panel.png) |
 
-These two Blender renders use the exported aircraft mesh, studio lighting and sample instrument readings. [See the interactive Hangar view](docs/preview/JS3-master-hangar.png).
+| Electronic variometer | Motor and battery display |
+| --- | --- |
+| [![Continuous TE pointer and flush display](docs/preview/JS3-043-vario.png)](docs/preview/JS3-043-vario.png) | [![Single HV indication, RPM, power and encoder](docs/preview/JS3-043-encoder.png)](docs/preview/JS3-043-encoder.png) |
+
+[Inspect the PAGE and XCSOAR keys](docs/preview/JS3-043-keys.png). These Blender renders use the exported aircraft mesh, studio lighting and sample instrument readings. [See the interactive Hangar view](docs/preview/JS3-master-hangar.png).
 
 ## Fly a changing sky
 
@@ -76,14 +82,14 @@ Select **Preview** to vary wind direction, speed and stability on the map withou
 
 ## Start here
 
-1. Download the `desktop-windows-2022` artifact from a successful [desktop workflow](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml) while signed in to GitHub, or [build locally](docs/packaging.md). Extract and run `Soaring-Lab-0.4.2-x64-Setup.exe`. This unsigned build includes Electron, Python, XCSoar, both aircraft and the Windows aircraft plugins.
+1. Download the `desktop-windows-2022` artifact from a successful [desktop workflow](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml) while signed in to GitHub, or [build locally](docs/packaging.md). Extract and run `Soaring-Lab-0.4.3-x64-Setup.exe`. This unsigned build includes Electron, Python, XCSoar, both aircraft and the Windows aircraft plugins.
 2. Close X-Plane. In **Hangar → Install & manage**, choose the X-Plane 12 root folder and confirm **Install**. Both aircraft go in `Aircraft/Soaring Lab/JS3`. Opening the same menu again verifies the files.
 3. Start X-Plane and open **Flight lab**. Choose Adelaide, few clouds, thermals off and a runway for the RES or an airborne start for the pure glider. Confirm the flight replacement. Aosta requires local scenery. The connection uses X-Plane's local Web API v3 on port 8086.
 4. Choose **Panel view** for a closer look at the instruments. **Forward view** restores the normal view. The [flight guide](aircraft/flight/README.md) lists the available flap, wheel, trim, speedbrake and release controls. Hardware assignments remain yours.
 
 ### Keep your paint and preferences
 
-For a Windows aircraft-only installation, extract `SoaringLab-JS3-0.4.2.zip` into an empty `Aircraft/Soaring Lab` folder. The aircraft can fly without the desktop app. The centre display has live flight and systems pages. Use **Plugins → JS3 flight computer** to open the bundled XCSoar or record a flight. [Standalone instructions](docs/COOKBOOK.md#fly-without-the-desktop).
+For a Windows aircraft-only installation, extract `SoaringLab-JS3-0.4.3.zip` into an empty `Aircraft/Soaring Lab` folder. The aircraft can fly without the desktop app. The centre display has live flight and systems pages. Use **Plugins → JS3 flight computer** to open the bundled XCSoar or record a flight. [Standalone instructions](docs/COOKBOOK.md#fly-without-the-desktop).
 
 [**Review your own flight**](docs/COOKBOOK.md#record-and-compare-flights) in Training. Import a cockpit CSV, replay your circles, compare two tracks and explore how the MacCready setting changes cruise speed.
 

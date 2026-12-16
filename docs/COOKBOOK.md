@@ -32,7 +32,7 @@ Start over Adelaide in the unpowered JS3. Find a practice thermal, look for a se
 
 ## Fly without the desktop
 
-1. With X-Plane closed, unzip **SoaringLab-JS3-0.4.2.zip** into an empty `Aircraft/Soaring Lab` folder. If both JS3s are already installed at this version, skip extraction. Leave the desktop app closed.
+1. With X-Plane closed, unzip **SoaringLab-JS3-0.4.3.zip** into an empty `Aircraft/Soaring Lab` folder. If both JS3s are already installed at this version, skip extraction. Leave the desktop app closed.
 2. Choose **JS3 Rapture 18 m** in X-Plane for an unpowered flight or **JS3 RES** for [electric launch](#launch-the-js3-res). Set the simulator weather normally. The glider needs neither a Web API connection nor a separate XCSoar installation.
 3. With instrument power and avionics on, wait a few seconds for XCSoar to start on the portrait screen. Review any first-run notice in the XCSoar window. Use the lower left button to return to **Flight** and again for **Systems**. You can also use **Plugins → JS3 flight computer → Flight / Systems**.
 4. For a high airborne start, check the controls before unpausing. If you want neutral glide settings, click the top centre bezel above 75 m AGL. The command sets the flaps, trim and airbrakes once. Your saved controls otherwise stay as you left them.
@@ -60,7 +60,7 @@ Start over Adelaide in the unpowered JS3. Find a practice thermal, look for a se
 
 1. Install X-Plane 12 and the scenery you want to use. For this tutorial, choose the area around Adelaide in South Australia. Start X-Plane once, confirm you can load a normal flight, then close it.
 2. Sign in to GitHub and open [Soaring Lab desktop builds](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml). Pick a successful run on **main**. On the run summary, scroll to **Artifacts**. Choose **desktop-windows-2022**. This is the Windows package even if your PC runs Windows 11. If the artifact has expired, use a newer successful run. [GitHub's download instructions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) show the page.
-3. Extract the downloaded ZIP. Look for `Soaring-Lab-0.4.2-x64-Setup.exe`. The version number can change. The separate `SoaringLab-JS3-0.4.2.zip` contains just the aircraft. Leave it zipped when using the app installer.
+3. Extract the downloaded ZIP. Look for `Soaring-Lab-0.4.3-x64-Setup.exe`. The version number can change. The separate `SoaringLab-JS3-0.4.3.zip` contains just the aircraft. Leave it zipped when using the app installer.
 4. This preview is unsigned. Verify the repository and build you downloaded. If Windows blocks it or you cannot verify the source, stop and use the [local build instructions](packaging.md).
 5. Run Setup, choose the install location for **Soaring Lab**, and finish. Open **Soaring Lab** from the Start menu. X-Plane has its own folder, which you will select in the next exercise. The Windows build includes Python, XCSoar, both gliders and their plugins.
 6. Check the five tabs across the top. **Hangar** manages aircraft. **Flight lab** starts and monitors a flight. **Planner** shows live lift and routes. **Training** reviews your own flights. **Flight replay** plays an offline recording. The book icon opens **Quick start**. Use **Go to Hangar** or the **×** to leave it.
@@ -445,6 +445,12 @@ These are the boxes around the XCSoar map. The visible set depends on the profil
 
 *The two close-ups render the 0.3.1 cockpit geometry with illustrative telemetry. The wider photographs of the simulator show the earlier panel layout.*
 
+**Reading the 0.4.3 panel** · [Full panel](preview/JS3-043-panel.png) · [Power display](preview/JS3-043-encoder.png) · [Computer keys](preview/JS3-043-keys.png)
+
+[![Total-energy dial under glass with a sample climb indication](preview/JS3-043-vario.png)](preview/JS3-043-vario.png)
+
+These are Blender renders with sample readings. On the upper right, the pointer moves up from the left-hand zero into the cyan sector for climb and down into amber for sink. It stops at 5 m/s in either direction. Read the signed number for stronger rates. ALT is altitude in metres. The three side keys are decorative. Use the VARIO AUDIO switch above the instrument for sound. Below the central screen, PAGE changes the built-in page and XCSOAR opens the flight computer. GLIDE above the screen prepares a neutral glide.
+
 This exercise uses the **Windows simulator prototype**. The power display and switch sequence are simplified. Several cockpit buttons are decorative. Keep the practice assistance off for the motor exercise.
 
 1. Open **Flight lab** and choose **JS3 RES · Electric → Adelaide · YPAD → Runway**. Choose **Few clouds** and **Native thermals → Off**. Put the simulated throttle at idle. Choose **Start flight** and confirm replacement when ready. Flight lab requests an engines-running start for the RES.
@@ -462,7 +468,7 @@ This exercise uses the **Windows simulator prototype**. The power display and sw
 | --- | --- |
 | [![RES cockpit on the runway with the electric display at lower left](cookbook/ready.webp)](JS3-RES-Ready.png) | [![The JS3 RES climbing with its propeller extended in the simulator](preview/JS3-RES-launch.webp)](JS3-RES-launch.png) |
 
-**Check** · If the mast stays still, verify the RES filename, master state, completed self-test, idle throttle and unpaused simulator. Check for a hardware axis still commanding power. You can bind `soaringlab/res/master`, `soaringlab/res/pylon`, `soaringlab/res/source`, `soaringlab/res/power_up` and `soaringlab/res/power_down`. Both green bars show the same simulated battery charge. The prototype estimates battery temperature and power limiting. Charging and separate pack management remain open.
+**Check** · If the mast stays still, verify the RES filename, master state, completed self-test, idle throttle and unpaused simulator. Check for a hardware axis still commanding power. You can bind `soaringlab/res/master`, `soaringlab/res/pylon`, `soaringlab/res/source`, `soaringlab/res/power_up` and `soaringlab/res/power_down`. The 0.4.3 HV bar shows simulated battery charge, with RPM and kW on separate lines. Earlier images show the old duplicated bars. The prototype estimates battery temperature and power limiting. Charging and separate pack management remain open.
 
 ## Replay a climb
 
@@ -484,7 +490,7 @@ Close X-Plane before applying any changes. Open **Hangar → Install & manage** 
 | Control | When to use it |
 | --- | --- |
 | **Close** | Finish a verification without changing the aircraft. |
-| **Repair / update** | Restore missing or changed bundled files or install the revision packaged with the app. Extra liveries and preferences carry over. Changes inside bundled textures remain in the saved previous folder. |
+| **Repair / update** | Compare versions first. An older app can replace a newer standalone aircraft. Restore missing or changed bundled files or install the revision packaged with the app. Extra liveries and preferences carry over. Changes inside bundled textures remain in the saved previous folder. |
 | **Show backups** | Open `Output/Soaring Lab/backups` under the X-Plane root when a backup exists. |
 | **Restore latest** | Bring back the complete most recent saved folder, including preferences. The current folder is backed up if present. Verify again afterwards. |
 | **Remove** | Move the complete installed JS3 folder to the backup area. Both variants disappear from the simulator list. The desktop app remains installed. |

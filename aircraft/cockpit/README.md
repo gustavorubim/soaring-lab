@@ -4,7 +4,7 @@ The supplied cockpit photographs guided the gray panel, deep matte glare shield,
 
 The upper left instrument shows indicated speed in km/h. The far right altimeter indicates altitude in metres. One turn of the long white altitude hand is 1,000 m. One turn of the shorter orange hand is 10,000 m. The small QNH dial to the left of the radio stack reads hPa relative to 1,000. Four additional displays sit inside the three round cases and the rectangular case flanking the central navigation screen. Their electronic faces and any mouse interactions belong to each aircraft's display object.
 
-The COM display shows active COM1 frequency above standby. The XPDR display follows the transponder digits. The displays darken when avionics are switched off. The first busbar switch and avionics toggle follow simulator battery and avionics state. Both variants share the panel shell and registration. The RES variant adds a guarded master and a power display immediately left of XCSoar. The switch above the display commands mast extension or retraction. Its two green bars mirror the same simulated battery. See the [climb screenshot](../../docs/RES-cockpit-02.png). The eight breakers and small green indicator lenses are visual details. The placards contain a speed-unit conversion table and equipment reminder. The colored sectors are illustrative and should not be used as reference limits.
+The COM display shows active COM1 frequency above standby. The XPDR display follows the transponder digits. The displays darken when avionics are switched off. The first busbar switch and avionics toggle follow simulator battery and avionics state. Both variants share the panel shell and registration. The RES variant adds a guarded master and a power display immediately left of XCSoar. The switch above the display commands mast extension or retraction. The [new motor display](../../docs/preview/JS3-043-encoder.png) shows the single simulated battery, RPM and power. See the [earlier climb screenshot](../../docs/RES-cockpit-02.png). The eight breakers and small green indicator lenses are visual details. The placards contain a speed-unit conversion table and equipment reminder. The colored sectors are illustrative and should not be used as reference limits.
 
 The active display surface in `JS3_cockpit.obj` measures 120 × 180 mm. Its center is (0, 0.185, 1.009) m in nose-referenced X-Plane object coordinates. It uses the full 1024 × 1024 RGB cockpit texture with UV origin at bottom left. Resample a 2:3 portrait source to the entire square texture so the physical quadrilateral restores its aspect ratio. The static interior includes a dark inset for use without the dynamic display. The bezel keys and encoder knobs are decorative.
 
@@ -25,6 +25,12 @@ python -B aircraft/cockpit/test_cockpit.py -v
 `materials.py` generates warped-cell upholstery grain, embossed grip surfaces, brushed metal and contact wear. Individual stitch meshes follow the seat, side pads and handles. Red and green in the normal map encode tangent-space XY, blue controls metalness and alpha controls gloss.
 
 `cockpit_glass.obj` provides four convex gauge covers with a 0.35 mm crown and four flat covers including the portrait screen. Each lens uses a low-opacity, nonmetallic [BLEND_GLASS](https://developer.x-plane.com/article/obj8-file-format-specification/) material to retain highlights as the viewer moves. Mount it after the opaque interior and before canopy glass.
+
+## Electronic instruments
+
+The [variometer](../../docs/preview/JS3-043-vario.png) reads total energy from X-Plane. The pointer rotates continuously over a 270-degree scale, saturating at plus or minus 5 m/s. The number retains the wider range of the existing plugin. The heading pointer shares the same geometry generator. The generator tiles the circular face around the digit windows, keeping their surfaces coplanar. The round unit's side keys are decorative.
+
+Regenerate with `python aircraft/cockpit/build.py` followed by `python aircraft/res/display.py` and `python aircraft/cockpit/test_cockpit.py`. Pass `open review vario panel keys encoder save` to the studio script for the Blender review views. See [hardware and reuse notes](../../docs/REPOSITORY-REVIEW.md#cockpit-references-and-reuse).
 
 ## Inspect the RES master
 

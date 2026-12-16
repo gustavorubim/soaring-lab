@@ -1,5 +1,13 @@
 # Soaring Lab release checklist
 
+**16 December 2026 · 0.4.3 cockpit**
+
+[Repository findings and next features](docs/REPOSITORY-REVIEW.md) · [Panel render](docs/preview/JS3-043-panel.png)
+
+Both variants have continuous TE and heading pointers, flush variometer digits, labeled computer keys and revised bezels. The RES display shows a single battery gauge. Local checks covered the exported geometry, 72 automated tests and the native motor, lift and lifecycle harnesses. The new panel still needs an in-simulator day and night check, including view angles, pointer movement, powered-off screens and click targets. Earlier flight results below retain their original version and date.
+
+## Historical flight and release notes
+
 **14 December 2026 · Windows prototype 0.3.1**
 The desktop package and both aircraft are installed on the development machine. This is a flyable development build. The nine dispatches in [PLAN.md](PLAN.md) define the scope of the first release.
 

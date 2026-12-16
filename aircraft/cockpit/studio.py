@@ -18,7 +18,7 @@ preview='draft' in sys.argv
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
 scene.render.engine='CYCLES'
-scene.cycles.samples=5 if preview else 12
+scene.cycles.samples=5 if preview else 7 if 'review' in sys.argv else 12
 scene.cycles.adaptive_threshold=.04
 scene.cycles.max_bounces=4
 scene.cycles.use_denoising=True
@@ -30,7 +30,7 @@ scene.world=bpy.data.worlds.new('Studio sky')
 scene.world.use_nodes=True
 scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.27,.34,.45,1)
 scene.render.image_settings.file_format='PNG'
-scene.render.resolution_percentage=50 if preview else 100
+scene.render.resolution_percentage=50 if preview else 65 if 'review' in sys.argv else 100
 scene.unit_settings.system='METRIC'
 scene.unit_settings.length_unit='MILLIMETERS'
 
@@ -213,6 +213,8 @@ def camera(name,eye,target,width):
     point(o,target)
     return o
 shots={'master':camera('Master switch',(-.071,.048,.14),(-.156,-.006,.007),.088),
+       'vario':camera('Total energy',(.064,.018,.16),(.103,.022,.007),.095),
+       'keys':camera('Computer keys',(.054,-.042,.207),(0,-.089,.009),.186),
        'panel':camera('Panel',(.028,.018,.555),(0,-.031,0),.506),
        'encoder':camera('Power controller',(-.047,-.026,.17),(-.106,-.053,.007),.112)}
 scene.camera=shots['panel']

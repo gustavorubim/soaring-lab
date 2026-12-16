@@ -376,20 +376,57 @@ def fluted(r,z0,z1):
                    [.5+.48*pts[k][:2]/r for k in (i,j)]+[(.5,.5)])
 
 
+def rounded_profile(layers,steps=5):
+    """Loft a rounded rectangle. Each row gives half sizes, radius and depth in mm.
+    The final row's material is unused. Increasing and decreasing depths form
+    the outside and inside walls of a recess respectively.
+    """
+    corners=[]
+    for q,(sx,sy) in enumerate(((1,1),(-1,1),(-1,-1),(1,-1))):
+        for theta in np.linspace(q*pi/2,(q+1)*pi/2,steps+1):
+            corners.append((np.array([sx,sy,0.]),np.array([cos(theta),sin(theta),0.])))
+    def section(row):
+        w,h,r,z,_=row
+        return [(sign*[w-r,h-r,0]+direction*r+z*Z)*.001 for sign,direction in corners]
+    for a,b in zip(layers,layers[1:]):
+        first,last=section(a),section(b)
+        normals=[unit(n*(b[3]-a[3])+Z*((p-q)@n)*1000)
+                 for p,q,(_,n) in zip(first,last,corners)]
+        for j in range(len(corners)):
+            i=j-1
+            m.face(a[4],[first[i],first[j],last[j],last[i]],
+                   [normals[i],normals[j],normals[j],normals[i]],
+                   [(j/len(corners),0),((j+1)/len(corners),0),
+                    ((j+1)/len(corners),1),(j/len(corners),1)])
+    return section(layers[-1])
+
+
 def flight_computer():
-    box("black",(0,0,.0035),(.138,.214,.007))
-    plaque("ink",(0,0,.0073),X*.061,Y*.091)
+    # The portrait glass sits at 9.45 mm. Leave all 120 × 180 mm visible.
+    rounded_profile([(69,108,10,0,"rubber"),(69,108,10,2.7,"rim"),
+                     (68.3,107.3,9.3,3.4,"anodized"),(68.3,107.3,9.3,9.6,"steel"),
+                     (67.9,106.9,8.9,10.05,"rim"),(67,106,8,10.6,"phenolic"),
+                     (62,92,3,10.6,"anodized"),(60.4,90.4,1.2,9.55,"ink"),
+                     (60.4,90.4,1.2,7.45,None)])
+    plaque("ink",(0,0,.0074),X*.061,Y*.091)
     for side in (-1,1):
-        box("steel",(.065*side,0,.008),(.009,.214,.002))
-        box("black",(.0645*side,0,.009),(.008,.214,.003))
-        box("steel",(0,.095*side,.008),(.123,.009,.002))
-        box("black",(0,.099*side,.009),(.123,.016,.003))
-        for y in (-.101,.101):
-            screw(.070*side,y,0,.003)
+        for y in (-.099,.099):
+            screw(.0705*side,y,0,.00255)
             rotary(.055*side,y,.0054)
-        for x in (-.032,-.0107,.0107,.032):
-            pillow("bezel",(x,.100*side,.0108),(.0075,.0036,.002),.55,10,4)
-    box("steel",(.065,0,.0105),(.002,.032,.002))
+        # Two narrow slots for the card door and side seal.
+        box("ink",(.0646*side,0,.0107),(.0026,.032,.0004))
+        box("rim",(.0646*side,0,.011),(.0016,.029,.00035))
+    for name,x,y in [("pageKey",-.025,-.0988),("mapKey",.025,-.0988),("glideKey",0,.0988)]:
+        with m.local((x,y,.01055)):
+            pts=rounded_profile([(16.5,5,3.3,0,"ink"),(16.5,5,3.3,.31,"ink"),
+                                 (15.6,4.1,2.4,.31,"rubber"),(15.45,3.95,2.25,1.76,"rim"),
+                                 (14.9,3.4,1.7,2.31,None)],3)
+            for i in range(len(pts)):
+                tri=[.00231*Z,pts[i-1],pts[i]]
+                m.face(name,tri,Z,[(.5+p[0]/.0298,.5+p[1]/.0068) for p in tri])
+    for side in (-1,1):
+        for i in range(4):
+            box("ink",(side*(.029+i*.0028),.099,.01075),(.00125,.0046,.0004))
 
 
 def toggle(x,y,ref=None,cap="sleeve",angle=None):
@@ -585,9 +622,13 @@ def pushbutton(x,y,label):
 def vario_case():
     """Tall right-hand instrument with stacked buttons by the glass edge."""
     with m.local((.106,-.052,0)):
-        pillow("rubber",ZERO,(.036,.041,.0052),.27,28,12)
-        box("bezel",(0,0,.003),(.070,.080,.006))
-        box("black",(-.007,0,.0061),(.054,.070,.001))
+        rounded_profile([(35,40,5,0,"rubber"),(35,40,5,2,"anodized"),
+                         (34.8,39.8,4.8,5.4,"rim"),(34.1,39.1,4.1,6,"bezel"),
+                         (32,37,2,6,"ink")])
+        plaque("bezel",.006*Z,.032*X,.037*Y)
+        with m.local((-.007,0,0)):
+            rounded_profile([(27.7,35.2,2,6,"anodized"),(27,34.5,1.4,7.2,"rim"),
+                             (26,33.5,.6,7.2,"black"),(25.9,33.4,.5,6.8,"ink")])
         plaque("lcd2",(-.007,0,.0068),.0258*X,.0334*Y)
         for side in [-1,1]:
             rotary(.028,.034*side,.0086)
@@ -641,8 +682,8 @@ def res_controller():
             disc("rubber",.0152,.0048,36)
             box("white",(0,.004,.0155),(.0012,.0045,.0005))
             disc("steel",.0156,.0012,18)
-    with m.local((-.017,-.025,.006)):
-        pillow("steel",ZERO,(.008,.0045,.002),.34,16,8)
+    with m.local((-.016,-.024,.006)):
+        pillow("steel",ZERO,(.0068,.00365,.002),.34,16,8)
 
 
 def auxiliary(x,y,kind):
@@ -657,7 +698,10 @@ def auxiliary(x,y,kind):
         if kind=="heading":
             with m.local((-.005,0,.006)):
                 disc("ink",.001,.0288,48)
-                ring("steel",.0008,.029,.0014,.0286,48)
+                ring("anodized",0,.0296,.0026,.0293,48)
+                ring("steel",.0026,.0293,.00295,.0289,48)
+                ring("rim",.00295,.0289,.00295,.02845,48)
+                ring("ink",.00295,.02845,.00165,.0281,48)
             for y0 in (-.012,0,.012):
                 # Keep the left edge of each button clear of the circular LCD.
                 xx=.0271 if y0==0 else .0259
@@ -665,7 +709,10 @@ def auxiliary(x,y,kind):
         else:
             engine=kind=="engine"
             w,h=(.046,.032) if engine else (.048,.037)
-            box("black",(0,.001,.0063),(w+.002,h+.002,.0006))
+            a,b=w*500,h*500
+            with m.local((0,.001,0)):
+                rounded_profile([(a+1.4,b+1.4,2,6,"anodized"),(a+.85,b+.85,1.45,7.5,"rim"),
+                                 (a+.2,b+.2,.8,7.5,"ink"),(a,b,.6,6.8,"black")],3)
             plaque("lcd2",(0,.001,.0068),X*w/2,Y*h/2)
             if engine: rotary(0,-.024,.0065)
             if engine:
@@ -829,7 +876,7 @@ def seat():
         for side in (-1,1):
             center=(.164*side,-.005,-.044)
             pillow("leather",center,(.046,.243,.049),.59,32,14)
-            stitches(center,Y,X,-Z,(.243,.046,.049),.59,.008*side,.20)
+            stitches(center,Y,X,-Z,(.243,.046,.049),.59,.008*side,.20,.0064)
             # Two articulated harness straps in front of the shoulder pads.
             with m.local((.089*side,.038,-.084),rot(Z,-9*side)):
                 box("belt",ZERO,(.048,.447,.004))
@@ -951,8 +998,22 @@ def handles():
     with m.local((-.158,.014,.988)):
         rod("rubber",(0,0,-.320),(0,0,-.188),.012)
         rod("steel",(0,0,-.188),(0,0,.026),.008)
-        rod("gold",(-.035,0,.028),(.035,0,.028),.011)
-        plaque("hook",(0,0,.039),X*.031,Y*.005)
+        # Turned T grip. The two lands catch light at the finger stops.
+        ring("sleeve",.006,.009,.012,.009,20)
+        ring("rim",.012,.009,.021,.010,20)
+        for side in (-1,1):
+            with m.local((0,0,.028),rot(Y,90*side)):
+                profile=[(0,10.5),(22,10.5),(24,10.9),(26,11.8),(27,11.8),
+                         (27.4,11.4),(28.1,11.4),(28.5,11.8),(30,11.8),
+                         (32.5,11.1),(34.3,9.3),(35,6.8)]
+                for j,((z,r),(z1,r1)) in enumerate(zip(profile,profile[1:])):
+                    ring("rim" if j==5 else "gold",z*.001,r*.001,z1*.001,r1*.001,20)
+                disc("gold",.035,.0068,20)
+        # Wrap the lettering over the grip instead of floating a flat tag.
+        for j in range(8):
+            uv=[(0,j/8),(1,j/8),(1,(j+1)/8),(0,(j+1)/8)]
+            normals=[Y*sin(v-.29)+Z*cos(v-.29) for _,v in uv]
+            m.face("hook",[(u-.5)*.042*X+.028*Z+.01062*n for (u,v),n in zip(uv,normals)],normals,uv)
 
 
 if __name__=="__main__":

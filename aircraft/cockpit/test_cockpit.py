@@ -65,6 +65,74 @@ class Cockpit(unittest.TestCase):
             with (OBJECTS/name).open("rb") as f:
                 self.assertEqual(struct.unpack(">IIBB", f.read(26)[16:]), (512,512,8,6))
 
+    def test_electronic_pointers(self):
+        # Exercise the exported OBJ8 keys and triangles in both aircraft.
+        c,s = math.cos(math.pi/10),math.sin(math.pi/10)
+        for name in ("JS3","JS3_RES"):
+            rows = [r.split() for r in (OBJECTS.parent/(name+"_cockpit.obj")).read_text("ascii").splitlines() if r.strip()]
+            pts = [tuple(map(float,r[1:4])) for r in rows if r[0]=="VT"]
+            idx = [int(n) for r in rows if r[0].startswith("IDX") for n in r[1:]]
+            for sensor in ("total_energy_fpm","mag_psi"):
+                refs = [i for i,r in enumerate(rows) if r[-1].endswith("/"+sensor)]
+                self.assertEqual(len(refs),1)
+                i = refs[0]
+                self.assertEqual(rows[i][0],"ANIM_rotate_begin")
+                self.assertLess(math.dist(tuple(map(float,rows[i][1:4])),(0,s,c)),1e-7)
+                x,y,z = map(float,rows[i-1][1:4])
+                te = sensor=="total_energy_fpm"
+                cx = .101 if te else (-.1887 if name=="JS3_RES" else -.1157)
+                self.assertAlmostEqual(x,cx)
+                self.assertAlmostEqual((y-.185)*c-(z-1.009)*s,.024 if te else -.0568)
+                keys=[]
+                i+=1
+                while rows[i][0]=="ANIM_rotate_key":
+                    keys.append(tuple(map(float,rows[i][1:])))
+                    i+=1
+                for reading in ((-8,-5,-.125,0,.125,5,8) if te else (0,5.5,90,180,359.5,360)):
+                    value=reading/.00508 if te else reading
+                    angle=-27*max(-5,min(5,reading)) if te else -reading
+                    self.assertAlmostEqual(interpolate(keys,value),angle,places=5)
+                self.assertEqual(rows[i+1][0],"TRIS")
+                first,count=map(int,rows[i+1][1:])
+                self.assertEqual(count,9)
+                tip=pts[idx[first]]
+                self.assertAlmostEqual(tip[0] if te else tip[1]*c-tip[2]*s,-.0271 if te else .01215)
+                for k in idx[first:first+count]:
+                    self.assertLess(math.dist(pts[k],(0,0,0)),.0278 if te else .013)
+
+    def test_vario_surface(self):
+        # The fixed mask plus one copy of each digit must exactly fill one
+        # 64-sided disc. Check winding in the same frame as the panel glass.
+        c,s = math.cos(math.pi/10),math.sin(math.pi/10)
+        for name in ("JS3","JS3_RES"):
+            rows = [r.split() for r in (OBJECTS.parent/(name+"_cockpit.obj")).read_text("ascii").splitlines() if r.strip()]
+            pts = [tuple(map(float,r[1:4])) for r in rows if r[0]=="VT"]
+            idx = [int(n) for r in rows if r[0].startswith("IDX") for n in r[1:]]
+            start=next(i for i,r in enumerate(rows) if r[0]=="TRIS" and r[2]=="384")
+            area=0
+            digits=set()
+            for j in range(start,len(rows)):
+                r=rows[j]
+                if r[0]=="ANIM_rotate_begin":break
+                if r[0]!="TRIS":continue
+                if rows[j-1][0]=="ANIM_hide" and "digits[" in rows[j-1][-1]:
+                    key=rows[j-1][-1]
+                    if key in digits:continue
+                    digits.add(key)
+                first,count=map(int,r[1:])
+                for k in range(first,first+count,3):
+                    tri=[]
+                    for v in idx[k:k+3]:
+                        x,y,z=pts[v]
+                        self.assertAlmostEqual((y-.185)*s+(z-1.009)*c,-.0012)
+                        tri.append((x,(y-.185)*c-(z-1.009)*s))
+                    (x,y),(u,v),(w,h)=tri
+                    a=((w-x)*(v-y)-(u-x)*(h-y))/2
+                    self.assertGreater(a,0)
+                    area+=a
+            self.assertEqual(len(digits),7)
+            self.assertAlmostEqual(area,32*.0278**2*math.sin(math.tau/64),places=8)
+
     def test_auxiliary_lcd_clearance(self):
         # Check the cockpit hardware against each active rectangle in panel space.
         # The moving screen contents belong to the variant-specific root objects.
@@ -98,6 +166,30 @@ class Cockpit(unittest.TestCase):
             self.assertEqual(panel.count('ATTR_manip_command hand soaringlab/res/master '),
                              int(file=='JS3_RES_cockpit.obj'))
             self.assertIn('ATTR_manip_command hand sim/systems/avionics_toggle ',panel)
+
+    def test_computer_keys(self):
+        # Each physical button and the legacy screen shortcut share one target.
+        # Look up the actual indexed quads and undo the display mounting angle.
+        c,s=math.cos(math.pi/10),math.sin(math.pi/10)
+        for file in ('JS3_RES_cockpit.obj','JS3_cockpit.obj'):
+            rows=[r.split() for r in (OBJECTS.parent/file).read_text().splitlines() if r.strip()]
+            verts=[tuple(map(float,r[1:4])) for r in rows if r[0]=='VT']
+            idx=[int(i) for r in rows if r[0].startswith('IDX') for i in r[1:]]
+            for cmd,x,y,shortcut in [('panel/page',-.025,-.0988,-.084),
+                                     ('panel/xcsoar',.025,-.0988,-.084),
+                                     ('glide/prepare',0,.0988,.100)]:
+                at=next(i for i,r in enumerate(rows) if r[:3]==['ATTR_manip_command','hand','soaringlab/'+cmd])
+                op,offset,count=rows[at+1]
+                self.assertEqual((op,count),('TRIS','6'))
+                pts=[verts[i] for i in idx[int(offset):int(offset)+6]]
+                u=[p[0] for p in pts]
+                v=[(p[1]-.185)*c-(p[2]-1.009)*s for p in pts]
+                self.assertLess(min(u),x-.0165)
+                self.assertGreater(max(u),x+.0165)
+                self.assertLess(min(v),min(y-.005,shortcut))
+                self.assertGreater(max(v),max(y+.005,shortcut))
+                for _,a,b in pts:
+                    self.assertAlmostEqual((a-.185)*s+(b-1.009)*c+.009,.013,places=6)
 
     def test_clockwise_mesh(self):
         vertices,indices = [],[]
