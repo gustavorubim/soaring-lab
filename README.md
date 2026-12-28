@@ -1,5 +1,7 @@
 # Soaring Lab
 
+[![CI](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml/badge.svg)](https://github.com/gustavorubim/soaring-lab/actions/workflows/desktop.yml)
+
 **Fly the 18 m JS3 in X-Plane 12.** Launch under electric power, stow the propeller and follow the lift with XCSoar in the cockpit.
 
 **Already flying the stock ASK 21?** [Install Global weather](docs/COOKBOOK.md#fly-the-stock-ask-21) to use the same practice sky, regional planner and live XCSoar feed with X-Plane gliders on Windows. The ASK 21 uses XCSoar in a separate window or the Planner mirror.
@@ -142,6 +144,10 @@ node aircraft/flight/record.mjs 60
 The smoke test uses a disposable profile to check hangar, cockpit, Flight lab, offline ASK 21 replay and process shutdown. The recorder only reads data. The scripts `scripts/test-flight.mjs`, `scripts/lift-trial.mjs` and `scripts/res-trial.mjs` are manual lab tools that replace the current flight or move simulator controls. The latter applies temporary stick inputs for a repeatable launch and releases control on completion.
 
 See [exterior](aircraft/exterior/README.md), [cockpit](aircraft/cockpit/README.md), [model](aircraft/flight/README.md) and [benchmark](aircraft/flight/benchmark/report.md). Regenerate the RES control surface with `python aircraft/res/display.py` after changing the main panel. This needs Pillow and the local Windows Consolas Bold font. Native plugin builds require the X-Plane SDK and MSVC 2022. Set XPSDK to the SDK root and use each plugin's build.cmd. The compiled plugins are included in the aircraft tree.
+
+## Licensing and contributing
+
+See [licensing and attribution](docs/licensing.md) for existing third-party notices and the current licensing review. [Contributing](CONTRIBUTING.md) explains build and test expectations.
 
 ## What remains
 
